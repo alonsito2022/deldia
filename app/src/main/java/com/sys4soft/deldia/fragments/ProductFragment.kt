@@ -58,11 +58,13 @@ class ProductFragment : Fragment() {
             warehouseList.add(warehouse)
         }
         
-        // Agregar almacén central (para todos)
-        val centralWarehouse = Warehouse()
-        centralWarehouse.warehouseID = 3
-        centralWarehouse.warehouseName = "A-1 Almacen Central"
-        warehouseList.add(centralWarehouse)
+        // Agregar almacén central (solo para PREVENTISTA y ADMINISTRADOR)
+        if (userRoleName.equals("PREVENTISTA", ignoreCase = true) || userRoleName.equals("ADMINISTRADOR", ignoreCase = true)) {
+            val centralWarehouse = Warehouse()
+            centralWarehouse.warehouseID = 3
+            centralWarehouse.warehouseName = "A-1 Almacen Central"
+            warehouseList.add(centralWarehouse)
+        }
     }
 
     override fun onCreateView(
