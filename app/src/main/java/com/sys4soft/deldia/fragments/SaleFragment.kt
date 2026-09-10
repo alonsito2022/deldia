@@ -8,6 +8,7 @@ import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.inputmethod.InputMethodManager
 import android.widget.*
 import androidx.fragment.app.Fragment
@@ -23,6 +24,7 @@ import com.sys4soft.deldia.models.Person
 import com.sys4soft.deldia.models.Product
 import com.sys4soft.deldia.models.Warehouse
 import com.sys4soft.deldia.retrofit.UserApiService
+import com.sys4soft.deldia.utils.addKeyboardVisibilityListener
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import com.squareup.picasso.Picasso
@@ -80,6 +82,10 @@ class SaleFragment : Fragment() {
     private lateinit var dialogClose: Button
     private lateinit var dialogSave: Button
     private var isProcessing = false
+
+    private lateinit var bottomBar: View
+    private var rootView: View? = null
+    private var keyboardVisibilityListener: ViewTreeObserver.OnGlobalLayoutListener? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -178,6 +184,15 @@ class SaleFragment : Fragment() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         saveSaleState(outState)
+    }
+
+    override fun onDestroyView() {
+        keyboardVisibilityListener?.let { listener ->
+            rootView?.viewTreeObserver?.removeOnGlobalLayoutListener(listener)
+        }
+        keyboardVisibilityListener = null
+        rootView = null
+        super.onDestroyView()
     }
 
     private fun saveSaleState(outState: Bundle) {
@@ -292,6 +307,14 @@ class SaleFragment : Fragment() {
 //        val paymentRef = pickingReference.child("gangs").child(preference.getData("gangID")).child("users").child(preference.getData("userID"))
 //        paymentRef.setValue(null)
 
+        rootView = view
+        bottomBar = view.findViewById(R.id.bottomBar)
+        // Ocultar la barra inferior de totales mientras el teclado está visible,
+        // para que la fila que se está editando en la lista no quede tapada.
+        keyboardVisibilityListener = view.addKeyboardVisibilityListener { isKeyboardVisible ->
+            bottomBar.visibility = if (isKeyboardVisible) View.GONE else View.VISIBLE
+        }
+
         textViewClientNames = view.findViewById(R.id.textViewClientNames)
         textViewClientAddress = view.findViewById(R.id.textViewClientAddress)
         textViewClientNames.text = person.fullName
@@ -347,6 +370,7 @@ class SaleFragment : Fragment() {
         fabSummary.setOnClickListener {
 
 //            if (checkQuantities()){
+                updateTotal()
                 addInfo()
                 updateTotal()
                 updatePaymentMethodTotal()
@@ -411,6 +435,7 @@ class SaleFragment : Fragment() {
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({ responseData ->
                 responseData?.let {
+                    it.forEach { product -> product.priceStandard = product.priceSale }
                     list.clear()
                     list.addAll(it)
                     productSaleAdapter.getFilter(list)
@@ -630,6 +655,7 @@ class SaleFragment : Fragment() {
         if (paymentMethodList.isEmpty()){
             val total: String = textViewTotal.text.toString()
             editTextMethodPrice.setText(total)
+            editTextMethodPrice.setSelection(editTextMethodPrice.text?.length ?: 0)
         }
 
         // Restaurar pagos existentes si hay alguno

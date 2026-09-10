@@ -24,7 +24,7 @@
                 android:id="@+id/textInputLayoutWarehouse"
                 style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="56dp"
                 android:layout_weight="1"
                 android:layout_marginEnd="8dp"
                 android:hint="Seleccionar Almacén">
@@ -32,22 +32,26 @@
                 <AutoCompleteTextView
                     android:id="@+id/autoCompleteWarehouse"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:inputType="none"
-                    android:focusable="false"/>
+                    android:focusable="false"
+                    android:textSize="14sp"/>
 
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnRefreshStock"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="56dp"
+                android:backgroundTint="@color/primary"
                 android:text="Actualizar"
+                android:textColor="@color/white"
                 android:textSize="12sp"
                 android:minWidth="0dp"
-                android:paddingHorizontal="12dp"
+                android:paddingHorizontal="14dp"
+                app:cornerRadius="10dp"
                 app:icon="@drawable/ic_baseline_search_24"
+                app:iconTint="@color/white"
                 app:iconSize="16dp"
                 app:iconGravity="textStart"
                 app:iconPadding="4dp"/>

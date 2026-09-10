@@ -3,61 +3,49 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/round_secondary"
-    android:padding="4dp">
-
-    <androidx.constraintlayout.widget.Guideline
-        android:id="@+id/guidelinePaymentMethodV50"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        app:layout_constraintGuide_percent="0.5" />
-
-    <androidx.constraintlayout.widget.Guideline
-        android:id="@+id/guidelinePaymentMethodV80"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        app:layout_constraintGuide_percent="0.8" />
-
+    android:padding="6dp">
 
     <TextView
         android:id="@+id/textViewPaymentMethodName"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:text="EFECTIVO"
-        android:fontFamily="@font/abel"
-        android:textColor="@color/indigo"
-        android:textSize="20dp"
+        android:textColor="@color/dialog_text_primary"
+        android:textSize="14sp"
+        android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/guidelinePaymentMethodV50"
+        app:layout_constraintEnd_toStartOf="@+id/textViewPaymentMethodPrice"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
     <TextView
         android:id="@+id/textViewPaymentMethodPrice"
-        android:layout_width="0dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="0"
-        android:textSize="20dp"
-        android:textColor="@color/indigo"
+        android:layout_marginEnd="12dp"
+        android:text="S/ 0"
+        android:textColor="@color/success"
+        android:textSize="15sp"
+        android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/guidelinePaymentMethodV80"
-        app:layout_constraintStart_toStartOf="@+id/guidelinePaymentMethodV50"
+        app:layout_constraintEnd_toStartOf="@+id/buttonRemovePaymentMethodItem"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <Button
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/buttonRemovePaymentMethodItem"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:fontFamily="@font/abel"
-        android:background="@drawable/ic_baseline_delete_24"
-        app:iconTint="@color/indigo"
+        style="@style/Widget.MaterialComponents.Button.TextButton"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:insetLeft="0dp"
+        android:insetTop="0dp"
+        android:insetRight="0dp"
+        android:insetBottom="0dp"
+        app:icon="@drawable/ic_baseline_delete_24"
         app:iconGravity="textStart"
         app:iconPadding="0dp"
-
+        app:iconSize="18dp"
+        app:iconTint="@color/danger"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/guidelinePaymentMethodV80"
         app:layout_constraintTop_toTopOf="parent" />
 </androidx.constraintlayout.widget.ConstraintLayout>

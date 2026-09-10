@@ -37,8 +37,12 @@
         android:gravity="center"
         android:text="20"
         android:textColor="@color/white"
-        android:textSize="25dp"
+        android:textSize="22sp"
         android:textStyle="bold"
+        android:shadowColor="#99000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="2"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@+id/imageViewMarker" />

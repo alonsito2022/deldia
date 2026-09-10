@@ -17,7 +17,7 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:src="@android:mipmap/sym_def_app_icon"
-        android:scaleType="fitXY"
+        android:scaleType="fitCenter"
         android:adjustViewBounds="true"
         app:layout_constraintBottom_toTopOf="@+id/guideline_H40"
         app:layout_constraintEnd_toEndOf="parent"

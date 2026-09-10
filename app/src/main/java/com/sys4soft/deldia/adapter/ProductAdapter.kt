@@ -11,6 +11,8 @@ import com.sys4soft.deldia.R
 import com.sys4soft.deldia.models.Product
 import com.squareup.picasso.Picasso
 import com.squareup.picasso.NetworkPolicy
+import com.sys4soft.deldia.utils.applyStockBadgeColor
+import com.sys4soft.deldia.utils.toThumbnailUrl
 
 class ProductAdapter(
     var dataSet: ArrayList<Product>,
@@ -61,7 +63,7 @@ class ProductAdapter(
         val item = dataSet[position]
         
         // Cargar imagen con Picasso
-        picasso.load(item.productPath.replace(".png", "_thumb_100.png"))
+        picasso.load(item.productPath.toThumbnailUrl())
             .networkPolicy(NetworkPolicy.OFFLINE)
             .placeholder(R.drawable.ic_baseline_reorder_24)
             .error(R.drawable.ic_baseline_cancel_24)
@@ -71,7 +73,7 @@ class ProductAdapter(
                 }
                 override fun onError(e: Exception?) {
                     // Si falla la carga desde caché, intentar desde la red
-                    picasso.load(item.productPath.replace(".png", "_thumb_100.png"))
+                    picasso.load(item.productPath.toThumbnailUrl())
                         .placeholder(R.drawable.ic_baseline_reorder_24)
                         .error(R.drawable.ic_baseline_cancel_24)
                         .into(holder.cardProductPath)
@@ -84,13 +86,14 @@ class ProductAdapter(
         holder.cardProductBrandName.text = "Marca: ${item.productBrandName}"
         holder.cardPriceSale.text = "S/ ${item.priceSale}"
         holder.cardStock.text = "Stock: ${item.stock.toInt()}"
-        
+        holder.cardStock.applyStockBadgeColor(item.stock)
+
         // Calcular stock desgranado
         val stockDesgranadoCaja = kotlin.math.floor(item.stock / item.quantityMaximum).toInt()
         val stockDesgranadoUnidad = (item.stock % item.quantityMaximum).toInt()
-        
-        holder.cardStockDesgranadoCaja.text = "DESG. CJ: $stockDesgranadoCaja"
-        holder.cardStockDesgranadoUnidad.text = "DESG. UND: $stockDesgranadoUnidad"
+
+        holder.cardStockDesgranadoCaja.text = "Cajas: $stockDesgranadoCaja"
+        holder.cardStockDesgranadoUnidad.text = "Sueltas: $stockDesgranadoUnidad"
 
         // Configurar click listener
         holder.view.setOnClickListener {

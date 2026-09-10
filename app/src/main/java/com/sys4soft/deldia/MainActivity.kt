@@ -5,7 +5,9 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.view.MenuItem
+import android.view.View
 import android.widget.Toast
+import com.sys4soft.deldia.utils.addKeyboardVisibilityListener
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
@@ -61,6 +63,12 @@ class MainActivity : AppCompatActivity() {
         drawerLayout = findViewById(R.id.drawer_layout)
         navView = findViewById(R.id.nav_view)
         bottomNavigationView = findViewById(R.id.bottomNavigationView)
+
+        // Ocultar la barra de navegación inferior mientras el teclado esté visible,
+        // para dejarle espacio a las pantallas que editan campos dentro de una lista.
+        drawerLayout.addKeyboardVisibilityListener { isKeyboardVisible ->
+            bottomNavigationView.visibility = if (isKeyboardVisible) View.GONE else View.VISIBLE
+        }
 
         navController = findNavController(R.id.fragmentContainerView)
         appBarConfiguration = AppBarConfiguration(

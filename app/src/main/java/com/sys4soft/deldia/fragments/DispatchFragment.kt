@@ -9,6 +9,7 @@ import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.inputmethod.InputMethodManager
 import android.widget.*
 import androidx.navigation.fragment.findNavController
@@ -23,6 +24,7 @@ import com.sys4soft.deldia.models.Person
 import com.sys4soft.deldia.models.Product
 import com.sys4soft.deldia.models.Warehouse
 import com.sys4soft.deldia.retrofit.UserApiService
+import com.sys4soft.deldia.utils.addKeyboardVisibilityListener
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.textfield.TextInputEditText
 import com.google.gson.Gson
@@ -79,6 +81,10 @@ class DispatchFragment : Fragment() {
     private lateinit var dialogTerminate: Button
     private var isProcessing = false
 
+    private lateinit var bottomBar: View
+    private var rootView: View? = null
+    private var keyboardVisibilityListener: ViewTreeObserver.OnGlobalLayoutListener? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         globalContext = this.activity
@@ -103,6 +109,15 @@ class DispatchFragment : Fragment() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         saveDispatchState(outState)
+    }
+
+    override fun onDestroyView() {
+        keyboardVisibilityListener?.let { listener ->
+            rootView?.viewTreeObserver?.removeOnGlobalLayoutListener(listener)
+        }
+        keyboardVisibilityListener = null
+        rootView = null
+        super.onDestroyView()
     }
 
     private fun saveDispatchState(outState: Bundle) {
@@ -173,6 +188,14 @@ class DispatchFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        rootView = view
+        bottomBar = view.findViewById(R.id.bottomBar)
+        // Ocultar la barra inferior de totales mientras el teclado está visible,
+        // para que la fila que se está editando en la lista no quede tapada.
+        keyboardVisibilityListener = view.addKeyboardVisibilityListener { isKeyboardVisible ->
+            bottomBar.visibility = if (isKeyboardVisible) View.GONE else View.VISIBLE
+        }
 
         buttonRefresh = view.findViewById(R.id.buttonRefresh)
         buttonRefresh.setOnClickListener {
@@ -358,12 +381,18 @@ class DispatchFragment : Fragment() {
                 Log.d("Mike", "loadProductStoreInWarehouse ${responseData?.size.toString()}")
                 if(responseData != null && responseData.isNotEmpty()){
                     list = responseData
+                    list.forEach { product -> product.priceStandard = product.priceSale }
                     operation.details.forEach { operationDetail ->
                         if(operationDetail.quantity>0){
                             val element = list.find { it.productID == operationDetail.productID }
                             val getPosition = list.indexOfFirst { it.productID == operationDetail.productID }
                             element?.quantity = operationDetail.quantity
                             element?.positionInAdapter = getPosition
+                            if (element != null && operationDetail.price > 0) {
+                                element.priceSale = operationDetail.price
+                                element.isWholesaleSelected = kotlin.math.abs(operationDetail.price - element.priceWholesale) <
+                                        kotlin.math.abs(operationDetail.price - element.priceStandard)
+                            }
                             list[getPosition] = element!!
                         }
                     }

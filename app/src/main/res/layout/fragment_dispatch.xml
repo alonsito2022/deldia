@@ -61,185 +61,180 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/recyclerViewProductStore" />
 
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <androidx.cardview.widget.CardView
+            android:id="@+id/bottomBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:padding="8dp"
+            app:cardCornerRadius="8dp"
+            app:cardElevation="8dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/dividerLayoutList2">
 
-
-        <androidx.constraintlayout.widget.Guideline
-                android:id="@+id/guidelineSubtotalInnerV1"
-                android:layout_width="wrap_content"
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                app:layout_constraintGuide_percent="0.18" />
+                android:padding="12dp">
 
-            <androidx.constraintlayout.widget.Guideline
-                android:id="@+id/guidelineSubtotalInnerV5"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                app:layout_constraintGuide_percent="0.35" />
+                <Button
+                    android:id="@+id/buttonRefresh"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:backgroundTint="@color/olive"
+                    app:cornerRadius="10dp"
+                    app:icon="@drawable/ic_baseline_wifi_protected_setup_24"
+                    app:iconGravity="textTop"
+                    app:iconPadding="0dp"
+                    app:iconSize="22dp"
+                    app:iconTint="@color/icons"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
 
-            <androidx.constraintlayout.widget.Guideline
-                android:id="@+id/guidelineSubtotalInnerV35"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                app:layout_constraintGuide_percent="0.5" />
+                <com.google.android.material.floatingactionbutton.FloatingActionButton
+                    android:id="@+id/fabSummary"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:backgroundTint="@color/warning"
+                    android:src="@drawable/ic_baseline_shopping_cart_24"
+                    app:elevation="0dp"
+                    app:fabCustomSize="44dp"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:tint="@android:color/white" />
 
-            <androidx.constraintlayout.widget.Guideline
-                android:id="@+id/guidelineSubtotalInnerV65"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                app:layout_constraintGuide_percent="0.65" />
+                <Switch
+                    android:id="@+id/switchShowImages"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="10dp"
+                    android:checked="true"
+                    android:text="Ver imágenes"
+                    android:textSize="12sp"
+                    app:layout_constraintBottom_toBottomOf="@+id/buttonRefresh"
+                    app:layout_constraintEnd_toStartOf="@+id/fabSummary"
+                    app:layout_constraintStart_toEndOf="@+id/buttonRefresh"
+                    app:layout_constraintTop_toTopOf="@+id/buttonRefresh"
+                    tools:ignore="UseSwitchCompatOrMaterialXml" />
 
-            <androidx.constraintlayout.widget.Guideline
-                android:id="@+id/guidelineSubtotalInnerV95"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                app:layout_constraintGuide_percent="0.80" />
+                <View
+                    android:id="@+id/dividerBottomBar"
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="10dp"
+                    android:background="#1F000000"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@+id/buttonRefresh" />
 
-            <Button
-                android:id="@+id/buttonRefresh"
-                android:layout_width="50dp"
-                android:layout_height="60dp"
-                app:icon="@drawable/ic_baseline_wifi_protected_setup_24"
-                android:backgroundTint="@color/olive"
-                app:iconGravity="textStart"
-                app:iconPadding="0dp"
-                app:iconTint="@color/icons"
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal"
+                    android:weightSum="4"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@+id/dividerBottomBar">
 
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toStartOf="@+id/guidelineSubtotalInnerV1"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
 
-            <Switch
-                android:id="@+id/switchShowImages"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_margin="15dp"
-                android:checked="true"
-                app:layout_constraintEnd_toEndOf="@id/guidelineSubtotalInnerV5"
-                app:layout_constraintStart_toStartOf="@+id/guidelineSubtotalInnerV1"
-                app:layout_constraintTop_toTopOf="parent"
-                tools:ignore="UseSwitchCompatOrMaterialXml" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Items"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/textView40"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="ITEMS"
-                android:textStyle="bold"
-                android:textSize="16sp"
-                app:layout_constraintEnd_toEndOf="@+id/guidelineSubtotalInnerV35"
-                app:layout_constraintStart_toStartOf="@+id/guidelineSubtotalInnerV5"
-                app:layout_constraintTop_toTopOf="parent" />
+                        <TextView
+                            android:id="@+id/textViewItems"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0"
+                            android:textColor="@color/black"
+                            android:textSize="16sp" />
+                    </LinearLayout>
 
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/textViewItems"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="0"
-                android:textSize="18sp"
-                android:textColor="@color/black"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="@+id/guidelineSubtotalInnerV35"
-                app:layout_constraintStart_toStartOf="@+id/guidelineSubtotalInnerV5"
-                app:layout_constraintTop_toBottomOf="@+id/textView40" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Pago S/"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/textView41"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="PAGO"
-                android:textStyle="bold"
-                android:textSize="16sp"
-                app:layout_constraintEnd_toEndOf="@+id/guidelineSubtotalInnerV65"
-                app:layout_constraintStart_toStartOf="@+id/guidelineSubtotalInnerV35"
-                app:layout_constraintTop_toTopOf="parent" />
+                        <TextView
+                            android:id="@+id/textViewSubtotal"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0.0"
+                            android:textColor="@color/black"
+                            android:textSize="16sp" />
+                    </LinearLayout>
 
-            <TextView
-                android:id="@+id/textViewSubtotal"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="0.0"
-                android:textSize="18sp"
-                android:textColor="@color/black"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="@+id/guidelineSubtotalInnerV65"
-                app:layout_constraintStart_toStartOf="@+id/guidelineSubtotalInnerV35"
-                app:layout_constraintTop_toBottomOf="@+id/textView41" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/textView42"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="TOTAL"
-                android:textStyle="bold"
-                android:textSize="16sp"
-                app:layout_constraintEnd_toEndOf="@+id/guidelineSubtotalInnerV95"
-                app:layout_constraintStart_toStartOf="@+id/guidelineSubtotalInnerV65"
-                app:layout_constraintTop_toTopOf="parent" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Total S/"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/textViewTotal"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="0.0"
-                android:textSize="18sp"
-                android:textColor="@color/black"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="@+id/guidelineSubtotalInnerV95"
-                app:layout_constraintStart_toStartOf="@+id/guidelineSubtotalInnerV65"
-                app:layout_constraintTop_toBottomOf="@+id/textView42" />
+                        <TextView
+                            android:id="@+id/textViewTotal"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0.0"
+                            android:textColor="@color/black"
+                            android:textSize="16sp" />
+                    </LinearLayout>
 
-            <TextView
-                android:id="@+id/textViewFree42"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="GRATUITO"
-                android:textStyle="bold"
-                android:textSize="16sp"
-                app:layout_constraintEnd_toEndOf="@+id/guidelineSubtotalInnerV95"
-                app:layout_constraintStart_toStartOf="@+id/guidelineSubtotalInnerV65"
-                app:layout_constraintTop_toBottomOf="@+id/textViewTotal" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/textViewTotalFree"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="0.0"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                android:textColor="@color/green"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="@+id/guidelineSubtotalInnerV95"
-                app:layout_constraintStart_toStartOf="@+id/guidelineSubtotalInnerV65"
-                app:layout_constraintTop_toBottomOf="@+id/textViewFree42" />
-        </androidx.constraintlayout.widget.ConstraintLayout>
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Gratuito S/"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/textViewTotalFree"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0.0"
+                            android:textColor="@color/green"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+            </androidx.constraintlayout.widget.ConstraintLayout>
+        </androidx.cardview.widget.CardView>
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:id="@+id/fabSummary"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="16dp"
-        app:fabSize="normal"
-        android:backgroundTint="@color/warning"
-        android:elevation="6dp"
-        app:tint="@android:color/white"
-        android:src="@drawable/ic_baseline_shopping_cart_24"/>
 
 </FrameLayout>
