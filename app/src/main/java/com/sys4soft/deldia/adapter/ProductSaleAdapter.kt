@@ -1,12 +1,15 @@
 package com.sys4soft.deldia.adapter
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.text.Editable
 import android.text.TextWatcher
+import androidx.core.content.ContextCompat
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AnimationUtils
+import android.view.inputmethod.InputMethodManager
 import android.widget.*
 import androidx.cardview.widget.CardView
 import androidx.constraintlayout.widget.Guideline
@@ -15,6 +18,8 @@ import com.sys4soft.deldia.R
 import com.sys4soft.deldia.models.Product
 import com.squareup.picasso.Picasso
 import com.squareup.picasso.NetworkPolicy
+import com.sys4soft.deldia.utils.applyStockBadgeColor
+import com.sys4soft.deldia.utils.toThumbnailUrl
 import kotlin.math.roundToInt
 
 class ProductSaleAdapter(var dataSet: ArrayList<Product>): RecyclerView.Adapter<ProductSaleAdapter.ViewHolder>() {
@@ -39,7 +44,7 @@ class ProductSaleAdapter(var dataSet: ArrayList<Product>): RecyclerView.Adapter<
 
     private fun loadProductImage(imageView: ImageView, imageUrl: String) {
 
-        picasso.load(imageUrl.replace(".png", "_thumb_100.png"))
+        picasso.load(imageUrl.toThumbnailUrl())
             .networkPolicy(NetworkPolicy.OFFLINE)
             .placeholder(R.drawable.ic_baseline_reorder_24)
             .error(R.drawable.ic_baseline_cancel_24)
@@ -49,7 +54,7 @@ class ProductSaleAdapter(var dataSet: ArrayList<Product>): RecyclerView.Adapter<
                 }
 
                 override fun onError(e: Exception?) {
-                    picasso.load(imageUrl.replace(".png", "_thumb_100.png"))
+                    picasso.load(imageUrl.toThumbnailUrl())
                         .placeholder(R.drawable.ic_baseline_reorder_24)
                         .error(R.drawable.ic_baseline_cancel_24)
                         .into(imageView)
@@ -83,6 +88,11 @@ class ProductSaleAdapter(var dataSet: ArrayList<Product>): RecyclerView.Adapter<
         val cardPriceSale: TextView
         val cardSubtotalSale: TextView
         val editTextQuantity: EditText
+        val buttonDecreaseQuantity: TextView
+        val buttonIncreaseQuantity: TextView
+        val layoutPriceTypeToggle: LinearLayout
+        val buttonPriceStandard: TextView
+        val buttonPriceWholesale: TextView
         val view: View
         init {
             cardViewProduct = itemView.findViewById(R.id.cardViewProduct)
@@ -95,6 +105,50 @@ class ProductSaleAdapter(var dataSet: ArrayList<Product>): RecyclerView.Adapter<
             cardPriceSale = itemView.findViewById(R.id.cardPriceSale)
             editTextQuantity = itemView.findViewById(R.id.editTextQuantity)
             cardSubtotalSale = itemView.findViewById(R.id.cardSubtotalSale)
+            buttonDecreaseQuantity = itemView.findViewById(R.id.buttonDecreaseQuantity)
+            buttonIncreaseQuantity = itemView.findViewById(R.id.buttonIncreaseQuantity)
+            layoutPriceTypeToggle = itemView.findViewById(R.id.layoutPriceTypeToggle)
+            buttonPriceStandard = itemView.findViewById(R.id.buttonPriceStandard)
+            buttonPriceWholesale = itemView.findViewById(R.id.buttonPriceWholesale)
+
+            buttonPriceStandard.setOnClickListener {
+                val position = bindingAdapterPosition
+                if (position == RecyclerView.NO_POSITION) return@setOnClickListener
+                selectPriceType(dataSet[position], isWholesale = false)
+            }
+
+            buttonPriceWholesale.setOnClickListener {
+                val position = bindingAdapterPosition
+                if (position == RecyclerView.NO_POSITION) return@setOnClickListener
+                val item = dataSet[position]
+                if (item.priceWholesale <= 0) {
+                    Toast.makeText(context, "Este producto no tiene precio mayorista configurado", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                selectPriceType(item, isWholesale = true)
+            }
+
+            editTextQuantity.setOnClickListener {
+                editTextQuantity.selectAll()
+                val inputManager = context?.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                inputManager?.showSoftInput(editTextQuantity, InputMethodManager.SHOW_IMPLICIT)
+            }
+
+            buttonDecreaseQuantity.setOnClickListener {
+                val current = editTextQuantity.text.toString().toIntOrNull() ?: 0
+                if (current > 0) editTextQuantity.setText((current - 1).toString())
+            }
+
+            buttonIncreaseQuantity.setOnClickListener {
+                val position = bindingAdapterPosition
+                if (position == RecyclerView.NO_POSITION) return@setOnClickListener
+                val current = editTextQuantity.text.toString().toIntOrNull() ?: 0
+                if (current < dataSet[position].stock.toInt()) {
+                    editTextQuantity.setText((current + 1).toString())
+                } else {
+                    Toast.makeText(context, "Stock insuficiente", Toast.LENGTH_SHORT).show()
+                }
+            }
 
             editTextQuantity.addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -128,6 +182,28 @@ class ProductSaleAdapter(var dataSet: ArrayList<Product>): RecyclerView.Adapter<
                 }
             }
             view = itemView
+        }
+
+        fun selectPriceType(item: Product, isWholesale: Boolean) {
+            item.isWholesaleSelected = isWholesale
+            item.priceSale = if (isWholesale) item.priceWholesale else item.priceStandard
+            cardPriceSale.text = item.priceSale.toString()
+            applyPriceTypeStyles(item)
+            val quantity = editTextQuantity.text.toString().toIntOrNull() ?: 0
+            val subtotal = ((item.priceSale * quantity) * 100.0).roundToInt() / 100.0
+            cardSubtotalSale.text = subtotal.toString()
+        }
+
+        fun applyPriceTypeStyles(item: Product) {
+            val activeColor = ContextCompat.getColor(itemView.context, R.color.primary)
+            val inactiveColor = ContextCompat.getColor(itemView.context, android.R.color.darker_gray)
+            if (item.isWholesaleSelected) {
+                buttonPriceStandard.backgroundTintList = ColorStateList.valueOf(inactiveColor)
+                buttonPriceWholesale.backgroundTintList = ColorStateList.valueOf(activeColor)
+            } else {
+                buttonPriceStandard.backgroundTintList = ColorStateList.valueOf(activeColor)
+                buttonPriceWholesale.backgroundTintList = ColorStateList.valueOf(inactiveColor)
+            }
         }
     }
 
@@ -164,6 +240,9 @@ class ProductSaleAdapter(var dataSet: ArrayList<Product>): RecyclerView.Adapter<
         holder.cardProductName.text = item.productShortName
         holder.cardProductSize.text = item.productSize
         holder.cardStock.text = item.stock.toInt().toString()
+        holder.cardStock.applyStockBadgeColor(item.stock)
+        holder.layoutPriceTypeToggle.visibility = View.VISIBLE
+        holder.applyPriceTypeStyles(item)
         holder.cardPriceSale.text = item.priceSale.toString()
         holder.editTextQuantity.setText(dataSet[holder.bindingAdapterPosition].quantity.toString())
     }

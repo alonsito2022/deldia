@@ -15,7 +15,6 @@ import android.os.Bundle
 import android.text.InputType
 import android.transition.AutoTransition
 import android.transition.TransitionManager
-import android.util.DisplayMetrics
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -714,20 +713,12 @@ class MapFragment : Fragment(), OnMapReadyCallback {
     }
 
     private fun createDrawableFromView(context: Context, markerView: View): BitmapDescriptor{
-        val displayMetrics = DisplayMetrics()
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-            val display = (context as Activity).display
-            display?.getRealMetrics(displayMetrics)
-        } else {
-            @Suppress("DEPRECATION")
-            val display = (context as Activity).windowManager.defaultDisplay
-            @Suppress("DEPRECATION")
-            display.getMetrics(displayMetrics)
-        }
+        // UNSPECIFIED deja que la vista use su tamaño natural (~55x65dp) en vez del tamaño de pantalla completa
+        val widthSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        markerView.measure(widthSpec, heightSpec)
+        markerView.layout(0, 0, markerView.measuredWidth, markerView.measuredHeight)
 
-        markerView.measure(displayMetrics.widthPixels, displayMetrics.heightPixels)
-        markerView.layout(0, 0, displayMetrics.widthPixels, displayMetrics.heightPixels)
-        markerView.buildDrawingCache()
         val bitmap = Bitmap.createBitmap(
             markerView.measuredWidth,
             markerView.measuredHeight, Bitmap.Config.ARGB_8888

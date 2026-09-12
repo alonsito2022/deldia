@@ -17,6 +17,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.sys4soft.deldia.R
 import com.sys4soft.deldia.models.Product
 import com.squareup.picasso.Picasso
+import com.sys4soft.deldia.utils.applyStockBadgeColor
+import com.sys4soft.deldia.utils.toThumbnailUrl
 import kotlin.math.roundToInt
 
 class DevolutionProductStoreAdapter(var dataSet: ArrayList<Product>): RecyclerView.Adapter<DevolutionProductStoreAdapter.ViewHolder>() {
@@ -48,6 +50,8 @@ class DevolutionProductStoreAdapter(var dataSet: ArrayList<Product>): RecyclerVi
         val cardPriceSale: TextView
         val cardSubtotalSale: TextView
         val editTextQuantity: EditText
+        val buttonDecreaseQuantity: TextView
+        val buttonIncreaseQuantity: TextView
         val view: View
         init {
             cardViewProduct = itemView.findViewById(R.id.cardViewProduct)
@@ -60,6 +64,24 @@ class DevolutionProductStoreAdapter(var dataSet: ArrayList<Product>): RecyclerVi
             cardPriceSale = itemView.findViewById(R.id.cardPriceSale)
             editTextQuantity = itemView.findViewById(R.id.editTextQuantity)
             cardSubtotalSale = itemView.findViewById(R.id.cardSubtotalSale)
+            buttonDecreaseQuantity = itemView.findViewById(R.id.buttonDecreaseQuantity)
+            buttonIncreaseQuantity = itemView.findViewById(R.id.buttonIncreaseQuantity)
+
+            buttonDecreaseQuantity.setOnClickListener {
+                val current = editTextQuantity.text.toString().toIntOrNull() ?: 0
+                if (current > 0) editTextQuantity.setText((current - 1).toString())
+            }
+
+            buttonIncreaseQuantity.setOnClickListener {
+                val position = bindingAdapterPosition
+                if (position == RecyclerView.NO_POSITION) return@setOnClickListener
+                val current = editTextQuantity.text.toString().toIntOrNull() ?: 0
+                if (current < dataSet[position].stock.toInt()) {
+                    editTextQuantity.setText((current + 1).toString())
+                } else {
+                    Toast.makeText(context, "Stock insuficiente", Toast.LENGTH_SHORT).show()
+                }
+            }
 
             editTextQuantity.addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {
@@ -112,7 +134,7 @@ class DevolutionProductStoreAdapter(var dataSet: ArrayList<Product>): RecyclerVi
     }
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = dataSet[position]
-        Picasso.get().load(item.productPath.replace(".png", "_thumb_100.png")).into(holder.cardProductPath)
+        Picasso.get().load(item.productPath.toThumbnailUrl()).into(holder.cardProductPath)
         holder.cardViewProduct.startAnimation(AnimationUtils.loadAnimation(holder.itemView.context, R.anim.anim_four))
         if(!item.showImage) {
             holder.cardProductPath.visibility = View.GONE
@@ -128,6 +150,7 @@ class DevolutionProductStoreAdapter(var dataSet: ArrayList<Product>): RecyclerVi
         holder.cardProductName.text = item.productSaleName
         holder.cardProductSize.text = item.productSize
         holder.cardStock.text = item.stock.toInt().toString()
+        holder.cardStock.applyStockBadgeColor(item.stock)
         holder.cardPriceSale.text = item.priceSale.toString()
         holder.editTextQuantity.setText(dataSet[holder.bindingAdapterPosition].quantity.toString())
     }

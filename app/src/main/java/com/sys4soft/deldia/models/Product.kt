@@ -26,6 +26,9 @@ class Product() {
     var stockChecked: Double = 0.0
     var stockSold: Double = 0.0
     var priceSale: Double = 0.0
+    var priceWholesale: Double = 0.0
+    var priceStandard: Double = 0.0
+    var isWholesaleSelected: Boolean = false
     var subtotal: Double = 0.0
     var batchSalePrice: Double = 0.0
     var batchCode: String = ""

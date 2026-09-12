@@ -9,6 +9,7 @@ import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.widget.*
 import androidx.appcompat.widget.SwitchCompat
 import androidx.navigation.fragment.findNavController
@@ -22,6 +23,7 @@ import com.sys4soft.deldia.models.Product
 import com.sys4soft.deldia.models.Warehouse
 import com.sys4soft.deldia.models.Person
 import com.sys4soft.deldia.retrofit.UserApiService
+import com.sys4soft.deldia.utils.addKeyboardVisibilityListener
 import com.google.android.material.button.MaterialButton
 import com.google.gson.Gson
 import com.squareup.picasso.Picasso
@@ -71,6 +73,10 @@ class QuotationFragment : Fragment() {
     private lateinit var dialogSave: Button
     private var isProcessing = false
 
+    private lateinit var bottomBar: View
+    private var rootView: View? = null
+    private var keyboardVisibilityListener: ViewTreeObserver.OnGlobalLayoutListener? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         globalContext = this.activity
@@ -94,6 +100,15 @@ class QuotationFragment : Fragment() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         saveQuotationState(outState)
+    }
+
+    override fun onDestroyView() {
+        keyboardVisibilityListener?.let { listener ->
+            rootView?.viewTreeObserver?.removeOnGlobalLayoutListener(listener)
+        }
+        keyboardVisibilityListener = null
+        rootView = null
+        super.onDestroyView()
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
@@ -202,6 +217,14 @@ class QuotationFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 //        setupUI(view)
+        rootView = view
+        bottomBar = view.findViewById(R.id.bottomBar)
+        // Ocultar la barra inferior de totales mientras el teclado está visible,
+        // para que la fila que se está editando en la lista no quede tapada.
+        keyboardVisibilityListener = view.addKeyboardVisibilityListener { isKeyboardVisible ->
+            bottomBar.visibility = if (isKeyboardVisible) View.GONE else View.VISIBLE
+        }
+
         switchShowImages = view.findViewById(R.id.switchShowImages)
         switchShowImages.setOnCheckedChangeListener { _, isChecked ->
             list.forEach { item ->item.showImage=isChecked}
@@ -505,6 +528,7 @@ class QuotationFragment : Fragment() {
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({ responseData ->
                 responseData?.let {
+                    it.forEach { product -> product.priceStandard = product.priceSale }
                     list.clear()
                     list.addAll(it)
                     productQuotationAdapter.getFilter(list)

@@ -120,7 +120,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:focusable="false"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:fontFamily="@font/nexa_light" />
 
             </com.google.android.material.textfield.TextInputLayout>
@@ -140,7 +140,7 @@
                     android:layout_height="48dp"
                     android:clickable="false"
                     android:focusable="false"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:inputType="date" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -157,7 +157,7 @@
                     android:id="@+id/autoCompleteVisitDay"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:fontFamily="@font/nexa_light"
                     android:focusable="false"
                     android:clickable="true"
@@ -172,27 +172,36 @@
                 android:gravity="center"
                 android:paddingTop="8dp">
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnCleanGang"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="44dp"
                     android:layout_weight="1"
+                    android:layout_marginEnd="6dp"
+                    android:backgroundTint="@color/primary"
                     android:text="Buscar"
+                    android:textColor="@color/white"
+                    android:textSize="13sp"
+                    app:cornerRadius="10dp"
                     app:icon="@drawable/ic_baseline_search_24"
                     app:iconGravity="textStart"
-                    app:iconPadding="8dp" />
+                    app:iconPadding="6dp"
+                    app:iconTint="@color/white" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnExpand"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="44dp"
                     android:layout_weight="1"
+                    android:layout_marginStart="6dp"
                     android:backgroundTint="@color/warning"
                     android:text="Enlistar"
                     android:textColor="@color/primary_text"
+                    android:textSize="13sp"
+                    app:cornerRadius="10dp"
                     app:icon="@drawable/ic_baseline_storage_24"
                     app:iconGravity="textStart"
-                    app:iconPadding="8dp"
+                    app:iconPadding="6dp"
                     app:iconTint="@color/primary_text" />
             </LinearLayout>
 
@@ -243,12 +252,26 @@
         </LinearLayout>
     </androidx.cardview.widget.CardView>
 
+    <!-- Barra inferior -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardViewBottomBar"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:cardBackgroundColor="@color/white"
+        app:cardElevation="2dp"
+        app:shapeAppearanceOverlay="@style/TopRoundedCornersShape"
+        app:layout_constraintTop_toBottomOf="@id/guideline_bottom"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
     <!-- Botónes flotantes -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabToggleSearching"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_margin="16dp"
+        android:backgroundTint="@color/olive"
         android:src="@android:drawable/ic_menu_more"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
