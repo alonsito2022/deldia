@@ -411,7 +411,12 @@ class PrintActivity : AppCompatActivity() {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         dialog.setCancelable(false)
         dialog.setContentView(R.layout.dialog_show_devices)
-        dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        // La ventana no puede ser WRAP_CONTENT: adentro, listViewPairedDevices usa 0dp anclado
+        // entre el header y btnClose, y ConstraintLayout no puede resolver ese 0dp si la altura
+        // del padre tampoco está definida (termina colapsando la lista a 0 y solo se ve el
+        // header pegado al botón CERRAR). Por eso se fija una altura real de la ventana.
+        val dialogHeight = (resources.displayMetrics.heightPixels * 0.7).toInt()
+        dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, dialogHeight)
 
         listViewPairedDevices = dialog.findViewById(R.id.listViewPairedDevices)
         textViewNoDevicesFound = dialog.findViewById(R.id.textViewNoDevicesFound)
@@ -524,19 +529,19 @@ class PrintActivity : AppCompatActivity() {
     }
 
     // Las impresoras térmicas Bluetooth baratas casi nunca reportan la clase IMAGING/PRINTER
-    // correctamente (suelen venir como PERIPHERAL o UNCATEGORIZED al implementar solo el
-    // perfil serie SPP), así que en vez de buscar "es impresora" descartamos las categorías
-    // que con certeza NO lo son (parlantes, auriculares, celulares, laptops, relojes, etc.).
+    // correctamente: los módulos seriales SPP genéricos (tipo HC-05) suelen reportarse como
+    // COMPUTER, PERIPHERAL o UNCATEGORIZED. Por eso solo se excluyen las categorías que de
+    // forma confiable NUNCA son impresoras (requieren perfiles específicos: A2DP/HFP para
+    // audio, GATT para wearables, etc.). COMPUTER y NETWORKING se dejaron fuera de la lista
+    // porque varias impresoras reales se reportaban con esas clases y quedaban ocultas.
     private fun isLikelyPrinter(device: BluetoothDevice): Boolean {
         val bluetoothClass = device.bluetoothClass ?: return true
         val excludedMajorClasses = setOf(
             BluetoothClass.Device.Major.AUDIO_VIDEO,
             BluetoothClass.Device.Major.PHONE,
-            BluetoothClass.Device.Major.COMPUTER,
             BluetoothClass.Device.Major.WEARABLE,
             BluetoothClass.Device.Major.HEALTH,
-            BluetoothClass.Device.Major.TOY,
-            BluetoothClass.Device.Major.NETWORKING
+            BluetoothClass.Device.Major.TOY
         )
         return bluetoothClass.majorDeviceClass !in excludedMajorClasses
     }
