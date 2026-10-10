@@ -3,6 +3,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.Dialog
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothSocket
@@ -32,7 +33,10 @@ import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import com.google.android.material.navigation.NavigationView
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import android.graphics.drawable.GradientDrawable
+import com.sys4soft.deldia.adapter.BluetoothDeviceAdapter
 import com.sys4soft.deldia.localdatabase.Preference
+import com.sys4soft.deldia.models.BluetoothDeviceInfo
 import com.sys4soft.deldia.models.Operation
 import com.sys4soft.deldia.pdf.Ticket
 import com.sys4soft.deldia.retrofit.UserApiService
@@ -75,9 +79,14 @@ class PrintActivity : AppCompatActivity() {
     private lateinit var textViewOperationPart8: TextView
     private lateinit var tvPrinterName: TextView
     private lateinit var tvPrinterAddress: TextView
+    private lateinit var tvPrinterStatus: TextView
+    private lateinit var viewStatusDot: View
     private lateinit var progressBar: ProgressBar
+    private lateinit var textViewNoDevicesFound: TextView
 
-    private var mDevicesArrayAdapter: ArrayAdapter<String>? = null
+    private var mDevicesAdapter: BluetoothDeviceAdapter? = null
+
+    private enum class PrinterConnectionState { NONE, CONNECTING, CONNECTED, NOT_FOUND, ERROR }
 
     private var operation: Operation = Operation()
     lateinit var preference: Preference
@@ -212,6 +221,8 @@ class PrintActivity : AppCompatActivity() {
         textViewOperationPart8 = findViewById(R.id.textViewOperationPart8)
         tvPrinterName = findViewById(R.id.tvPrinterName)
         tvPrinterAddress = findViewById(R.id.tvPrinterAddress)
+        tvPrinterStatus = findViewById(R.id.tvPrinterStatus)
+        viewStatusDot = findViewById(R.id.viewStatusDot)
         progressBar = findViewById(R.id.progressBar)
 
         btnPrint = findViewById(R.id.btnPrint)
@@ -262,6 +273,11 @@ class PrintActivity : AppCompatActivity() {
 
                 if(bluetoothAdapter!!.isDiscovering)
                     bluetoothAdapter!!.cancelDiscovery()
+
+                // Limpia cualquier conexión previa (p.ej. a otra impresora) antes de buscar/
+                // conectar la actual, para que el estado NOT_FOUND no quede enmascarado por un
+                // outputStream todavía abierto de una conexión anterior.
+                disconnectBluetooth()
 
                 var filter = IntentFilter(BluetoothDevice.ACTION_FOUND)
                 registerReceiver(bluetoothScanBroadcastReceiver, filter)
@@ -398,6 +414,8 @@ class PrintActivity : AppCompatActivity() {
         dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
 
         listViewPairedDevices = dialog.findViewById(R.id.listViewPairedDevices)
+        textViewNoDevicesFound = dialog.findViewById(R.id.textViewNoDevicesFound)
+        listViewPairedDevices.emptyView = textViewNoDevicesFound
         btnClose = dialog.findViewById(R.id.btnClose)
         btnClose.setOnClickListener{
             getPrinter()
@@ -411,12 +429,51 @@ class PrintActivity : AppCompatActivity() {
         if(preference.getData("printerName") != ""){
             tvPrinterName.text = preference.getData("printerName")
             tvPrinterAddress.text = preference.getData("printerAddress")
-            // btnStartDiscovery.visibility = View.VISIBLE
+            updateConnectionStatus(PrinterConnectionState.CONNECTING)
             initDiscovery()
 
         }else{
-            btnPrint.isEnabled = false
+            updateConnectionStatus(PrinterConnectionState.NONE)
         }
+    }
+
+    // Refleja en la tarjeta de la impresora (y en btnPrint) el estado real de la conexión.
+    // btnPrint solo se habilita cuando el estado es CONNECTED, nunca antes: así se evita que
+    // el botón quede activo mientras todavía se está buscando/conectando el dispositivo.
+    private fun updateConnectionStatus(state: PrinterConnectionState) {
+        val colorRes: Int
+        val text: String
+        when (state) {
+            PrinterConnectionState.NONE -> {
+                colorRes = R.color.secondary_text
+                text = "Sin impresora seleccionada"
+            }
+            PrinterConnectionState.CONNECTING -> {
+                colorRes = R.color.warning
+                text = "Conectando..."
+            }
+            PrinterConnectionState.CONNECTED -> {
+                colorRes = R.color.success
+                text = "Conectado"
+            }
+            PrinterConnectionState.NOT_FOUND -> {
+                colorRes = R.color.danger
+                text = "No encontrada. Enciéndela y acércate"
+            }
+            PrinterConnectionState.ERROR -> {
+                colorRes = R.color.danger
+                text = "Error al conectar"
+            }
+        }
+        val color = ContextCompat.getColor(this, colorRes)
+        tvPrinterStatus.text = text
+        tvPrinterStatus.setTextColor(color)
+        val dotBackground = viewStatusDot.background?.mutate()
+        if (dotBackground is GradientDrawable) {
+            dotBackground.setColor(color)
+            viewStatusDot.background = dotBackground
+        }
+        btnPrint.isEnabled = state == PrinterConnectionState.CONNECTED
     }
 
     private fun getConnectedDevices(){
@@ -429,43 +486,32 @@ class PrintActivity : AppCompatActivity() {
 
                 if (checkPermission()){
                     val pairedDevices = bluetoothAdapter!!.bondedDevices
-                    mDevicesArrayAdapter = ArrayAdapter(this, R.layout.bluetooth_device_name_item)
-                    // DEVICE_TYPE_CLASSIC: 1, DEVICE_TYPE_LE: 2, DEVICE_TYPE_DUAL: 3, DEVICE_TYPE_UNKNOWN: 0
-                    // BOND_BONDED: 12, BOND_BONDING: 11, BOND_NONE: 10, DEVICE_TYPE_UNKNOWN: 0
-                    if (pairedDevices.isNotEmpty()) {
-                        var deviceType: String = ""
-                        var deviceStatus: String = ""
-                        for (device in pairedDevices) {
-                            when (device.type){
-                                BluetoothDevice.DEVICE_TYPE_CLASSIC -> {deviceType = "classic - BR/EDR"}
-                                BluetoothDevice.DEVICE_TYPE_DUAL -> {deviceType = "dual - BR/EDR/LE"}
-                                BluetoothDevice.DEVICE_TYPE_LE -> {deviceType = "low energy - LE-only"}
-                                BluetoothDevice.DEVICE_TYPE_UNKNOWN -> {deviceType = "unknown"}
-                            }
-                            when (device.bondState){
-                                BluetoothDevice.BOND_BONDED -> {deviceStatus = "emparejado"}
-                                BluetoothDevice.BOND_BONDING -> {deviceStatus = "emparejamiento en curso"}
-                                BluetoothDevice.BOND_NONE -> {deviceStatus = "no emparejado"}
-                            }
-                            mDevicesArrayAdapter!!.add("${device.name} | ${device.address} | $deviceType | ${deviceStatus}".trimIndent())
-                        }
-                        listViewPairedDevices.adapter = mDevicesArrayAdapter
-
-                        listViewPairedDevices.setOnItemClickListener { adapterView, view, position, id ->
-
-                            val valueText: String? = mDevicesArrayAdapter!!.getItem(position)
-                            val list = valueText?.split(" | ")
-                            if(list!!.isNotEmpty()){
-                                preference.saveData("printerName",list[0].trim())
-                                preference.saveData("printerAddress",list[1].trim())
-                                btnClose.callOnClick()
-                                // btnStartDiscovery.visibility = View.VISIBLE
-
-                            }
-
-                        }
-
+                    val printerCandidates = pairedDevices.filter { isLikelyPrinter(it) }
+                    val savedAddress = preference.getData("printerAddress")
+                    // Android no guarda la fecha de emparejamiento, así que no se puede ordenar
+                    // por "más reciente". Lo que sí se puede saber es qué dispositivo tiene una
+                    // conexión Bluetooth activa en este momento (isConnected() es API oculta,
+                    // por eso se invoca por reflexión), y usar eso para distinguir la impresora
+                    // realmente en uso de las que quedaron emparejadas de sesiones anteriores.
+                    val sortedDevices = printerCandidates.sortedByDescending { isDeviceConnected(it) }
+                    val deviceInfoList = sortedDevices.map { device ->
+                        BluetoothDeviceInfo(
+                            name = device.name ?: "Dispositivo sin nombre",
+                            address = device.address,
+                            isConnectedNow = isDeviceConnected(device),
+                            isSavedPrinter = device.address == savedAddress
+                        )
                     }
+
+                    mDevicesAdapter = BluetoothDeviceAdapter(this, deviceInfoList, object : BluetoothDeviceAdapter.OnItemClickListener {
+                        override fun onItemClick(device: BluetoothDeviceInfo) {
+                            preference.saveData("printerName", device.name)
+                            preference.saveData("printerAddress", device.address)
+                            updateConnectionStatus(PrinterConnectionState.CONNECTING)
+                            btnClose.callOnClick()
+                        }
+                    })
+                    listViewPairedDevices.adapter = mDevicesAdapter
                 }else{
                     requestPermissions()
                 }
@@ -474,6 +520,33 @@ class PrintActivity : AppCompatActivity() {
             else{
                 Toast.makeText(applicationContext, "bluetoothAdapter is not enabled", Toast.LENGTH_LONG).show()
             }
+        }
+    }
+
+    // Las impresoras térmicas Bluetooth baratas casi nunca reportan la clase IMAGING/PRINTER
+    // correctamente (suelen venir como PERIPHERAL o UNCATEGORIZED al implementar solo el
+    // perfil serie SPP), así que en vez de buscar "es impresora" descartamos las categorías
+    // que con certeza NO lo son (parlantes, auriculares, celulares, laptops, relojes, etc.).
+    private fun isLikelyPrinter(device: BluetoothDevice): Boolean {
+        val bluetoothClass = device.bluetoothClass ?: return true
+        val excludedMajorClasses = setOf(
+            BluetoothClass.Device.Major.AUDIO_VIDEO,
+            BluetoothClass.Device.Major.PHONE,
+            BluetoothClass.Device.Major.COMPUTER,
+            BluetoothClass.Device.Major.WEARABLE,
+            BluetoothClass.Device.Major.HEALTH,
+            BluetoothClass.Device.Major.TOY,
+            BluetoothClass.Device.Major.NETWORKING
+        )
+        return bluetoothClass.majorDeviceClass !in excludedMajorClasses
+    }
+
+    private fun isDeviceConnected(device: BluetoothDevice): Boolean {
+        return try {
+            val method = device.javaClass.getMethod("isConnected")
+            method.invoke(device) as Boolean
+        } catch (e: Exception) {
+            false
         }
     }
 
@@ -494,12 +567,15 @@ class PrintActivity : AppCompatActivity() {
 
                             bluetoothSocket = device.createRfcommSocketToServiceRecord(uuid)
                             bluetoothAdapter!!.cancelDiscovery()
-                            btnPrint.isEnabled = true
-                            // btnStartDiscovery.visibility = View.GONE
+                            // btnPrint solo se habilita tras un connect() exitoso (dentro de
+                            // updateConnectionStatus), nunca antes: antes quedaba habilitado aun
+                            // si el connect() fallaba más abajo.
                             try {
                                 bluetoothSocket!!.connect()
                                 outputStream = bluetoothSocket!!.outputStream
+                                updateConnectionStatus(PrinterConnectionState.CONNECTED)
                             } catch (exception: IOException) {
+                                updateConnectionStatus(PrinterConnectionState.ERROR)
                                 Toast.makeText(applicationContext, "IOException: $exception", Toast.LENGTH_LONG).show()
                             }
                         }
@@ -513,6 +589,9 @@ class PrintActivity : AppCompatActivity() {
                 BluetoothAdapter.ACTION_DISCOVERY_FINISHED  -> {
                     Log.d("DISCOVERING-FINISHED", "FinishedDiscovering")
                     progressBar.visibility = View.GONE
+                    if (outputStream == null) {
+                        updateConnectionStatus(PrinterConnectionState.NOT_FOUND)
+                    }
                 }
             }
 
@@ -802,8 +881,9 @@ class PrintActivity : AppCompatActivity() {
         }
     }
     private fun disconnectBluetooth(){
-        val outputStream : OutputStream? = null
-
+        // La variable local shadowing de outputStream (siempre null) impedía que esta función
+        // cerrara o limpiara la conexión real; por eso una reconexión a otra impresora podía
+        // quedarse "CONECTADA" en la UI usando el outputStream viejo de la impresora anterior.
         try {
             outputStream?.close()
         } catch (e: IOException ){}
@@ -812,6 +892,7 @@ class PrintActivity : AppCompatActivity() {
             bluetoothSocket?.close()
         } catch (e: IOException){}
 
+        outputStream = null
         bluetoothSocket = null
     }
 

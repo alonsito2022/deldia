@@ -3,6 +3,8 @@ package com.sys4soft.deldia.fragments
 import android.app.AlertDialog
 import android.content.Context
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.KeyEvent
 import androidx.fragment.app.Fragment
@@ -10,6 +12,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
+import android.view.WindowManager
 import android.widget.*
 import androidx.appcompat.widget.SwitchCompat
 import androidx.navigation.fragment.findNavController
@@ -38,9 +41,14 @@ import kotlin.collections.ArrayList
 
 class QuotationFragment : Fragment() {
 
+    companion object {
+        private const val ALL_BRANDS_FILTER = "Todas las marcas"
+    }
+
     private lateinit var textViewClientNames: TextView
     private lateinit var textViewClientAddress: TextView
     private lateinit var searchViewProduct: SearchView
+    private lateinit var spinnerBrandFilter: Spinner
     private lateinit var recyclerViewProductStore: RecyclerView
     private lateinit var productQuotationAdapter: ProductQuotationAdapter
     private lateinit var buttonSummary: MaterialButton
@@ -68,6 +76,10 @@ class QuotationFragment : Fragment() {
     private lateinit var layoutListItem: LinearLayout
 
     private lateinit var loadingLayout: FrameLayout
+    private lateinit var loadingProductsLayout: FrameLayout
+    private var hasLoadedProducts = false
+    private val backupHandler = Handler(Looper.getMainLooper())
+    private var pendingBackupRunnable: Runnable? = null
     private lateinit var currentDialog: AlertDialog
     private lateinit var dialogClose: Button
     private lateinit var dialogSave: Button
@@ -102,12 +114,32 @@ class QuotationFragment : Fragment() {
         saveQuotationState(outState)
     }
 
+    // adjustResize (configurado a nivel de Activity) hace que la ventana se redimensione al
+    // aparecer el teclado; eso obliga al RecyclerView a recalcular su layout y, en el proceso,
+    // la fila enfocada pierde el foco (confirmado con logs: el foco pasa a null, no a otra vista).
+    // adjustPan evita ese resize: el teclado se superpone en vez de achicar el contenido.
+    override fun onResume() {
+        super.onResume()
+        activity?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
+    }
+
+    override fun onPause() {
+        activity?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        super.onPause()
+    }
+
     override fun onDestroyView() {
         keyboardVisibilityListener?.let { listener ->
             rootView?.viewTreeObserver?.removeOnGlobalLayoutListener(listener)
         }
         keyboardVisibilityListener = null
         rootView = null
+        // Si había un backup pendiente por el debounce, se vuelca ya mismo en vez de perderse.
+        pendingBackupRunnable?.let {
+            backupHandler.removeCallbacks(it)
+            saveStateToBundleNow()
+        }
+        pendingBackupRunnable = null
         super.onDestroyView()
     }
 
@@ -221,8 +253,13 @@ class QuotationFragment : Fragment() {
         bottomBar = view.findViewById(R.id.bottomBar)
         // Ocultar la barra inferior de totales mientras el teclado está visible,
         // para que la fila que se está editando en la lista no quede tapada.
+        // El cambio de visibilidad se posterga al siguiente frame (post) para que no compita
+        // con el propio resize de la ventana que dispara el teclado al aparecer/desaparecer;
+        // hacerlo en el mismo layout pass es lo que provocaba que el teclado se autoocultara.
         keyboardVisibilityListener = view.addKeyboardVisibilityListener { isKeyboardVisible ->
-            bottomBar.visibility = if (isKeyboardVisible) View.GONE else View.VISIBLE
+            view.post {
+                bottomBar.visibility = if (isKeyboardVisible) View.GONE else View.VISIBLE
+            }
         }
 
         switchShowImages = view.findViewById(R.id.switchShowImages)
@@ -238,9 +275,16 @@ class QuotationFragment : Fragment() {
         recyclerViewProductStore = view.findViewById(R.id.recyclerViewProductStore)
         recyclerViewProductStore.layoutManager = LinearLayoutManager(globalContext)
         recyclerViewProductStore.setHasFixedSize(true)
+        loadingProductsLayout = view.findViewById(R.id.loadingProductsLayout)
+        // Si la lista ya viene poblada (restaurada desde bundle/backup), no hay nada que esperar.
+        if (list.isNotEmpty()) hasLoadedProducts = true
+        loadingProductsLayout.visibility = if (hasLoadedProducts) View.GONE else View.VISIBLE
 
-        productQuotationAdapter = ProductQuotationAdapter(list)
-        
+        val userRoleName = preference.getData("userRoleName")
+        val canSelectWholesalePrice = userRoleName.equals("PREVENTISTA_MAYORISTA", ignoreCase = true) ||
+                userRoleName.equals("REPARTIDOR", ignoreCase = true)
+        productQuotationAdapter = ProductQuotationAdapter(list, canSelectWholesalePrice)
+
         // Si hay estado guardado, restaurar la UI
         savedInstanceState?.let { savedState ->
             restoreUIState()
@@ -289,22 +333,21 @@ class QuotationFragment : Fragment() {
             }
 
             override fun onQueryTextChange(newText: String?): Boolean {
-                val filterList: ArrayList<Product> = ArrayList()
-                newText?.let {
-                    list.forEachIndexed{ _, product ->
-                        if(product.productSaleName.lowercase().contains(newText.lowercase()) or product.productCode.contains(newText)){
-                            filterList.add(product)
-                        }
-                    }
-                }
-                if(filterList.isEmpty()){
-                    Toast.makeText(globalContext, "No data found", Toast.LENGTH_LONG).show()
-                }else{
-                    productQuotationAdapter.getFilter(filterList)
-                }
+                applyFilters()
                 return true
             }
         })
+
+        spinnerBrandFilter = view.findViewById(R.id.spinnerBrandFilter)
+        spinnerBrandFilter.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                applyFilters()
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+        // Cubre el caso en que la lista ya venga poblada (restaurada) al momento de crear la vista;
+        // si se está cargando desde red, loadProductStoreInWarehouse() la vuelve a poblar al llegar la respuesta.
+        setupBrandFilter()
 
         buttonSummary = view.findViewById(R.id.buttonSummary)
         buttonSummary.setOnClickListener {
@@ -401,14 +444,25 @@ class QuotationFragment : Fragment() {
         }
     }
 
+    // Se llama en cada tecla presionada en la cantidad; serializar la lista completa y escribirla
+    // a SharedPreferences en cada dígito es trabajo de sobra para el hilo principal y contribuía
+    // a que el teclado se cierre solo mientras se escribe. Se posterga (debounce) para que solo
+    // se ejecute una vez que el usuario deja de escribir un momento.
     private fun saveStateToBundle() {
+        pendingBackupRunnable?.let { backupHandler.removeCallbacks(it) }
+        val runnable = Runnable { saveStateToBundleNow() }
+        pendingBackupRunnable = runnable
+        backupHandler.postDelayed(runnable, 400)
+    }
+
+    private fun saveStateToBundleNow() {
         try {
             // Guardar estado en SharedPreferences como respaldo adicional
             val gson = Gson()
             val productsJson = gson.toJson(list)
             preference.saveData("quotation_backup", productsJson)
             preference.saveData("quotation_client", person.fullName)
-            
+
             Log.d("QuotationFragment", "Estado guardado en backup: ${list.size} productos")
         } catch (e: Exception) {
             Log.e("QuotationFragment", "Error al guardar backup: ${e.message}")
@@ -453,9 +507,15 @@ class QuotationFragment : Fragment() {
     private fun initializeData(bundle: Bundle?) {
         bundle?.let {
             operation.userID = it.getInt("userID")
+            // El almacén de preventa se administra por ruta (Gang.quotation_warehouse) y puede
+            // diferir del almacén de autoventa, así que se toma de preferencias (guardado al
+            // iniciar sesión) en vez del vehicleID que trae el bundle.
             warehouse.apply {
-                warehouseID = 3
-                warehouseName = it.getString("vehicleLicensePlate", "")
+                warehouseID = preference.getData("quotationWarehouseID").toIntOrNull()
+                    ?: it.getInt("vehicleID")
+                warehouseName = preference.getData("quotationWarehouseName").ifBlank {
+                    it.getString("vehicleLicensePlate", "")
+                }
             }
             person.apply {
                 personID = it.getInt("personID")
@@ -522,6 +582,9 @@ class QuotationFragment : Fragment() {
     }
 
     private fun loadProductStoreInWarehouse() {
+        if (::loadingProductsLayout.isInitialized) {
+            loadingProductsLayout.visibility = View.VISIBLE
+        }
         warehouse.userID = operation.userID
         UserApiService.create(requireContext()).getStockInWarehouse(warehouse)
             .subscribeOn(Schedulers.io())
@@ -531,9 +594,61 @@ class QuotationFragment : Fragment() {
                     it.forEach { product -> product.priceStandard = product.priceSale }
                     list.clear()
                     list.addAll(it)
-                    productQuotationAdapter.getFilter(list)
+                    hasLoadedProducts = true
+                    setupBrandFilter()
+                    applyFilters()
                 }
-            }, { error -> Log.e("QuotationFragment", "Error loading products: ${'$'}{error.message}") })
+                if (::loadingProductsLayout.isInitialized) {
+                    loadingProductsLayout.visibility = View.GONE
+                }
+            }, { error ->
+                Log.e("QuotationFragment", "Error loading products: ${error.message}")
+                hasLoadedProducts = true
+                if (::loadingProductsLayout.isInitialized) {
+                    loadingProductsLayout.visibility = View.GONE
+                }
+                Toast.makeText(globalContext, "Error al cargar productos. Intente nuevamente.", Toast.LENGTH_SHORT).show()
+            })
+    }
+
+    private fun setupBrandFilter() {
+        val brandCounts = list.map { it.productBrandName }.filter { it.isNotBlank() }
+            .groupingBy { it }.eachCount().toSortedMap()
+        val labels = mutableListOf("$ALL_BRANDS_FILTER (${list.size})")
+        brandCounts.forEach { (brand, count) -> labels.add("$brand ($count)") }
+        val adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_item, labels)
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        spinnerBrandFilter.adapter = adapter
+    }
+
+    // Quita el " (N)" que se agrega a cada opción del spinner para mostrar el conteo por marca
+    private fun brandNameFromLabel(label: String) = label.replace(Regex("\\s*\\(\\d+\\)$"), "")
+
+    private var lastFilterKey: Pair<String, String>? = null
+
+    private fun applyFilters() {
+        val query = searchViewProduct.query?.toString() ?: ""
+        val selectedLabel = spinnerBrandFilter.selectedItem as? String ?: ALL_BRANDS_FILTER
+        val filterKey = query to selectedLabel
+        // El spinner dispara su propio onItemSelected justo después de reconstruir su adapter
+        // en cada carga (setupBrandFilter), lo que duplicaría este filtrado/re-bind si no se evita.
+        if (filterKey == lastFilterKey) return
+        lastFilterKey = filterKey
+
+        val selectedBrand = brandNameFromLabel(selectedLabel)
+        val filterList = list.filter { product ->
+            val matchesQuery = query.isBlank() ||
+                    product.productSaleName.lowercase().contains(query.lowercase()) ||
+                    product.productCode.contains(query)
+            val matchesBrand = selectedBrand == ALL_BRANDS_FILTER || product.productBrandName == selectedBrand
+            matchesQuery && matchesBrand
+        } as ArrayList<Product>
+
+        // Evita el falso "sin resultados" mientras la carga inicial todavía está en curso.
+        if (filterList.isEmpty() && hasLoadedProducts) {
+            Toast.makeText(globalContext, "No se encontraron productos", Toast.LENGTH_LONG).show()
+        }
+        productQuotationAdapter.getFilter(filterList)
     }
 
     private fun openModal(p: Product){

@@ -22,7 +22,10 @@ import com.sys4soft.deldia.utils.applyStockBadgeColor
 import com.sys4soft.deldia.utils.toThumbnailUrl
 import kotlin.math.roundToInt
 
-class ProductStoreAdapter(var dataSet: ArrayList<Product>): RecyclerView.Adapter<ProductStoreAdapter.ViewHolder>() {
+class ProductStoreAdapter(
+    var dataSet: ArrayList<Product>,
+    private val canSelectWholesalePrice: Boolean = false
+): RecyclerView.Adapter<ProductStoreAdapter.ViewHolder>() {
     private var context: Context? = null
     private var onQuantityChangeListener: OnQuantityChangeListener? = null
     private var picasso: Picasso
@@ -31,6 +34,7 @@ class ProductStoreAdapter(var dataSet: ArrayList<Product>): RecyclerView.Adapter
         // Configurar Picasso con caché
         picasso = Picasso.get()
         picasso.setIndicatorsEnabled(false) // Desactivar indicadores de debug
+        setHasStableIds(true)
     }
 
     interface OnQuantityChangeListener {
@@ -40,6 +44,12 @@ class ProductStoreAdapter(var dataSet: ArrayList<Product>): RecyclerView.Adapter
 
     fun setOnQuantityChangeListener(listener: OnQuantityChangeListener) {
         this.onQuantityChangeListener = listener
+    }
+
+    // Ver ProductQuotationAdapter.getItemId: sin ID estable, el RecyclerView puede perder el foco
+    // del editTextQuantity al redimensionarse la ventana por el teclado (adjustResize).
+    override fun getItemId(position: Int): Long {
+        return dataSet[position].productID?.toLong() ?: position.toLong()
     }
 
     fun getFilter(filterDataSet: ArrayList<Product>){
@@ -225,8 +235,12 @@ class ProductStoreAdapter(var dataSet: ArrayList<Product>): RecyclerView.Adapter
         holder.cardProductSize.text = item.productSize
         holder.cardStock.text = item.stock.toInt().toString()
         holder.cardStock.applyStockBadgeColor(item.stock)
-        holder.layoutPriceTypeToggle.visibility = View.VISIBLE
-        holder.applyPriceTypeStyles(item)
+        if (canSelectWholesalePrice) {
+            holder.layoutPriceTypeToggle.visibility = View.VISIBLE
+            holder.applyPriceTypeStyles(item)
+        } else {
+            holder.layoutPriceTypeToggle.visibility = View.GONE
+        }
         holder.cardPriceSale.text = item.priceSale.toString()
         holder.editTextQuantity.setText(dataSet[holder.bindingAdapterPosition].quantity.toString())
     }

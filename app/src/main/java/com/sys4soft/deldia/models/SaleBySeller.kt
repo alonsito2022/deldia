@@ -25,6 +25,7 @@ class SaleBySeller() {
     var totalPaid: Double = 0.0
     var totalPaidInCash: Double = 0.0
     var totalPaidInYape: Double = 0.0
+    var totalPaidInSunatSales: Double = 0.0
     var totalInCredit: Double = 0.0
     var totalPending: Double = 0.0
     var cashFlowSet: ArrayList<CashFlowItem> = arrayListOf()

@@ -14,9 +14,13 @@ class Preference {
     }
 
     public fun saveData(key:String, value: String){
+        // apply() es asíncrono (solo el flush a disco, el mapa en memoria se actualiza al instante,
+        // por lo que un getData() inmediato después sigue viendo el valor nuevo). commit() es
+        // bloqueante y, llamado en cada tecla presionada (ej. backup de preventa en cada dígito),
+        // congelaba el hilo principal el tiempo suficiente para que el sistema cierre el teclado.
         var editor = preferences.edit()
         editor.putString(key, value)
-        editor.commit()
+        editor.apply()
     }
 
     public fun getData(key:String): String{
