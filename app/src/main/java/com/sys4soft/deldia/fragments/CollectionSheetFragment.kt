@@ -44,6 +44,7 @@ class CollectionSheetFragment : Fragment() {
     private lateinit var textViewTotalReturned: TextView
     private lateinit var btnSearch: Button
     private lateinit var textViewTotalCash: TextView
+    private lateinit var textViewTotalSunatSales: TextView
     private lateinit var textViewTotalPending: TextView
     private lateinit var cardViewTotals: CardView
     private var listUsers = arrayListOf<User>()
@@ -83,6 +84,7 @@ class CollectionSheetFragment : Fragment() {
         textViewTotalReturned = view.findViewById(R.id.textViewTotalReturned)
         btnSearch = view.findViewById(R.id.btnSearch)
         textViewTotalCash = view.findViewById(R.id.textViewTotalCash)
+        textViewTotalSunatSales = view.findViewById(R.id.textViewTotalSunatSales)
         textViewTotalPending = view.findViewById(R.id.textViewTotalPending)
         cardViewTotals = view.findViewById(R.id.cardViewTotals)
         
@@ -383,7 +385,10 @@ class CollectionSheetFragment : Fragment() {
         
         // Calculate sumTotalPaidInYape
         val sumTotalPaidInYape = completedSales.sumOf { it.totalPaidInYape.toDouble() }
-        
+
+        // Calculate sumTotalPaidInSunatSales
+        val sumTotalPaidInSunatSales = completedSales.sumOf { it.totalPaidInSunatSales.toDouble() }
+
         // Calculate sumTotalReturned
         val sumTotalReturned = allSales.sumOf { it.totalReturned.toDouble() }
         
@@ -399,6 +404,7 @@ class CollectionSheetFragment : Fragment() {
         textViewTotalYape.text = String.format("%.2f", sumTotalPaidInYape)
         textViewTotalReturned.text = String.format("%.2f", sumTotalReturned)
         textViewTotalCash.text = String.format("%.2f", sumTotalPaidInCash)
+        textViewTotalSunatSales.text = String.format("%.2f", sumTotalPaidInSunatSales)
         textViewTotalPending.text = String.format("%.2f", sumTotalPending)
 
         // Show the card

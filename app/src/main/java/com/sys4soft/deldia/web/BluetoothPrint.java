@@ -139,44 +139,39 @@ public class BluetoothPrint {
             readBufferPosition=0;
             readBuffer = new byte[1024];
 
-            thread=new Thread(new Runnable() {
-                @Override
-                public void run() {
+            // Nota: antes eran Runnable anónimos anidados (Thread > handler.post); D8 tiene un bug
+            // conocido con esa combinación de clases anónimas de dos niveles (NullPointerException
+            // "Cannot invoke String.length()" en dexBuilderDebug). Usar lambdas evita ese patrón.
+            thread=new Thread(() -> {
+                while (!Thread.currentThread().isInterrupted() && !stopWorker){
+                    try{
+                        int byteAvailable = inputStream.available();
+                        if(byteAvailable>0){
+                            byte[] packetByte = new byte[byteAvailable];
+                            inputStream.read(packetByte);
 
-                    while (!Thread.currentThread().isInterrupted() && !stopWorker){
-                        try{
-                            int byteAvailable = inputStream.available();
-                            if(byteAvailable>0){
-                                byte[] packetByte = new byte[byteAvailable];
-                                inputStream.read(packetByte);
-
-                                for(int i=0; i<byteAvailable; i++){
-                                    byte b = packetByte[i];
-                                    if(b==delimiter){
-                                        byte[] encodedByte = new byte[readBufferPosition];
-                                        System.arraycopy(
-                                                readBuffer,0,
-                                                encodedByte,0,
-                                                encodedByte.length
-                                        );
-                                        final String data = new String(encodedByte,"US-ASCII");
-                                        readBufferPosition=0;
-                                        handler.post(new Runnable() {
-                                            @Override
-                                            public void run() {
-                                                //lblPrinterName.setText(data);
-                                            }
-                                        });
-                                    }else{
-                                        readBuffer[readBufferPosition++]=b;
-                                    }
+                            for(int i=0; i<byteAvailable; i++){
+                                byte b = packetByte[i];
+                                if(b==delimiter){
+                                    byte[] encodedByte = new byte[readBufferPosition];
+                                    System.arraycopy(
+                                            readBuffer,0,
+                                            encodedByte,0,
+                                            encodedByte.length
+                                    );
+                                    final String data = new String(encodedByte,"US-ASCII");
+                                    readBufferPosition=0;
+                                    handler.post(() -> {
+                                        //lblPrinterName.setText(data);
+                                    });
+                                }else{
+                                    readBuffer[readBufferPosition++]=b;
                                 }
                             }
-                        }catch(Exception ex){
-                            stopWorker=true;
                         }
+                    }catch(Exception ex){
+                        stopWorker=true;
                     }
-
                 }
             });
 

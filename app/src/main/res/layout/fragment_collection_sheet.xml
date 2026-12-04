@@ -326,6 +326,29 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:text="VENTAS SUNAT:"
+                        style="@style/CollectionSheetTotalsLabelStyle" />
+
+                    <TextView
+                        android:id="@+id/textViewTotalSunatSales"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="0.00"
+                        style="@style/CollectionSheetTotalsValueStyle" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:background="@drawable/round_totals_background"
+                    android:padding="16dp"
+                    android:layout_marginBottom="12dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
                         android:text="PENDIENTE:"
                         style="@style/CollectionSheetTotalsLabelStyle" />
 

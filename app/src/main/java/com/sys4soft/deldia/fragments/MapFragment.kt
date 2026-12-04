@@ -371,11 +371,11 @@ class MapFragment : Fragment(), OnMapReadyCallback {
         
         // Verificar rol del usuario para deshabilitar selector de ruta si es preventista
         val userRoleName = preference.getData("userRoleName")
-        val isRepartidor = userRoleName.equals("repartidor", ignoreCase = true)
-        val isAdministrador = userRoleName.equals("administrador", ignoreCase = true)
+        val isRepartidor = userRoleName.equals("REPARTIDOR", ignoreCase = true)
+        val isAdministrador = userRoleName.equals("ADMINISTRADOR", ignoreCase = true)
         val canChangeVisitDay = isRepartidor || isAdministrador
         
-        if (userRoleName.equals("preventista", ignoreCase = true)) {
+        if (userRoleName.equals("PREVENTISTA", ignoreCase = true)) {
             textInputLayoutGang.isEnabled = false
             autoCompleteGang.isEnabled = false
             autoCompleteGang.isClickable = false
@@ -797,6 +797,16 @@ class MapFragment : Fragment(), OnMapReadyCallback {
         return true
     }
 
+    // Regla de rol con la última palabra: se llama después de cualquier lógica
+    // (deuda, estado de ruta) que pudiera volver a mostrar el botón.
+    private fun hideNewSaleButtonForPreventista() {
+        val userRoleName = preference.getData("userRoleName")
+        if (userRoleName.equals("PREVENTISTA", ignoreCase = true) ||
+            userRoleName.equals("PREVENTISTA_MAYORISTA", ignoreCase = true)) {
+            dialogNewSale?.visibility = View.GONE
+        }
+    }
+
     private fun showDialogPerson(p: Person){
         val inflater = LayoutInflater.from(globalContext)
         val v = inflater.inflate(R.layout.dialog_person_marker, null)
@@ -997,6 +1007,10 @@ class MapFragment : Fragment(), OnMapReadyCallback {
             }
 
         }
+
+        // Los preventistas no hacen venta directa desde el mapa, solo preventa/confirmación
+        hideNewSaleButtonForPreventista()
+
         dialogPutInPending.setOnClickListener{
             operation.operationID = p.routeDispatchID
             putDispatchInPending(operation)
@@ -1377,7 +1391,8 @@ class MapFragment : Fragment(), OnMapReadyCallback {
                         dialogNewSale?.visibility = View.VISIBLE
                         dialogNewDispatch?.visibility = View.VISIBLE
                     }
-                    
+                    hideNewSaleButtonForPreventista()
+
                     listOperations.forEach { o ->
                         val inflaterPaymentMethod = LayoutInflater.from(globalContext)
                         val viewPaymentMethod = inflaterPaymentMethod.inflate(R.layout.item_order_history, null)

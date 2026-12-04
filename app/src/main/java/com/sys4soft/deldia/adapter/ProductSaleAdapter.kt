@@ -9,7 +9,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AnimationUtils
-import android.view.inputmethod.InputMethodManager
 import android.widget.*
 import androidx.cardview.widget.CardView
 import androidx.constraintlayout.widget.Guideline
@@ -22,7 +21,10 @@ import com.sys4soft.deldia.utils.applyStockBadgeColor
 import com.sys4soft.deldia.utils.toThumbnailUrl
 import kotlin.math.roundToInt
 
-class ProductSaleAdapter(var dataSet: ArrayList<Product>): RecyclerView.Adapter<ProductSaleAdapter.ViewHolder>() {
+class ProductSaleAdapter(
+    var dataSet: ArrayList<Product>,
+    private val canSelectWholesalePrice: Boolean = false
+): RecyclerView.Adapter<ProductSaleAdapter.ViewHolder>() {
 
     private var context: Context? = null
     private var onQuantityChangeListener: OnQuantityChangeListener? = null
@@ -126,12 +128,6 @@ class ProductSaleAdapter(var dataSet: ArrayList<Product>): RecyclerView.Adapter<
                     return@setOnClickListener
                 }
                 selectPriceType(item, isWholesale = true)
-            }
-
-            editTextQuantity.setOnClickListener {
-                editTextQuantity.selectAll()
-                val inputManager = context?.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-                inputManager?.showSoftInput(editTextQuantity, InputMethodManager.SHOW_IMPLICIT)
             }
 
             buttonDecreaseQuantity.setOnClickListener {
@@ -241,8 +237,12 @@ class ProductSaleAdapter(var dataSet: ArrayList<Product>): RecyclerView.Adapter<
         holder.cardProductSize.text = item.productSize
         holder.cardStock.text = item.stock.toInt().toString()
         holder.cardStock.applyStockBadgeColor(item.stock)
-        holder.layoutPriceTypeToggle.visibility = View.VISIBLE
-        holder.applyPriceTypeStyles(item)
+        if (canSelectWholesalePrice) {
+            holder.layoutPriceTypeToggle.visibility = View.VISIBLE
+            holder.applyPriceTypeStyles(item)
+        } else {
+            holder.layoutPriceTypeToggle.visibility = View.GONE
+        }
         holder.cardPriceSale.text = item.priceSale.toString()
         holder.editTextQuantity.setText(dataSet[holder.bindingAdapterPosition].quantity.toString())
     }

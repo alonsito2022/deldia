@@ -31,5 +31,7 @@ class ResponseLogin {
         var vehicleLicensePlate:String=""
         var gangName:String=""
         var gangSerial:String=""
+        var quotationWarehouseID:Int=0
+        var quotationWarehouseName:String=""
     }
 }

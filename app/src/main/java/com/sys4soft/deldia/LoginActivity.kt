@@ -37,6 +37,8 @@ class LoginActivity : AppCompatActivity(), View.OnClickListener {
         const val PREF_SUBSIDIARY_NAME = "subsidiaryName"
         const val PREF_VEHICLE_ID = "vehicleID"
         const val PREF_VEHICLE_LICENSE_PLATE = "vehicleLicensePlate"
+        const val PREF_QUOTATION_WAREHOUSE_ID = "quotationWarehouseID"
+        const val PREF_QUOTATION_WAREHOUSE_NAME = "quotationWarehouseName"
         const val PREF_GANG_ID = "gangID"
         const val PREF_GANG_NAME = "gangName"
         const val PREF_TOKEN_DATE = "token"
@@ -142,6 +144,8 @@ class LoginActivity : AppCompatActivity(), View.OnClickListener {
                         saveData(PREF_SUBSIDIARY_NAME, r.subsidiary.name)
                         saveData(PREF_VEHICLE_ID, r.vehicle.vehicleID.toString())
                         saveData(PREF_VEHICLE_LICENSE_PLATE, r.vehicle.vehicleLicensePlate)
+                        saveData(PREF_QUOTATION_WAREHOUSE_ID, r.vehicle.quotationWarehouseID.toString())
+                        saveData(PREF_QUOTATION_WAREHOUSE_NAME, r.vehicle.quotationWarehouseName)
                         saveData(PREF_GANG_ID, r.vehicle.gangID.toString())
                         saveData(PREF_GANG_NAME, r.vehicle.gangName.toString())
                         saveData(PREF_TOKEN_DATE, SimpleDateFormat("yyyy-MM-dd").format(Date()).toString())

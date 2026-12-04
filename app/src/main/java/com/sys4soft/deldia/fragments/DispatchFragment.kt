@@ -10,6 +10,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
+import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.*
 import androidx.navigation.fragment.findNavController
@@ -38,12 +39,16 @@ import java.util.ArrayList
 
 class DispatchFragment : Fragment() {
 
+    companion object {
+        private const val ALL_BRANDS_FILTER = "Todas las marcas"
+    }
 
     private lateinit var textViewClientNames: TextView
     private lateinit var autoCompleteDocumentType: AutoCompleteTextView
     private lateinit var autoCompletePhysicalDistribution: AutoCompleteTextView
 
     private lateinit var searchViewProduct: SearchView
+    private lateinit var spinnerBrandFilter: Spinner
     private lateinit var recyclerViewProductStore: RecyclerView
     private lateinit var productStoreAdapter: ProductStoreAdapter
     private lateinit var fabSummary: FloatingActionButton
@@ -75,6 +80,8 @@ class DispatchFragment : Fragment() {
     private lateinit var layoutPaymentList: LinearLayout
     private lateinit var layoutListItem: LinearLayout
     private lateinit var loadingLayout: FrameLayout
+    private lateinit var loadingProductsLayout: FrameLayout
+    private var hasLoadedProducts = false
     private lateinit var currentDialog: AlertDialog
     private lateinit var dialogClose: Button
 //    private lateinit var dialogUpdate: Button
@@ -100,7 +107,10 @@ class DispatchFragment : Fragment() {
             operation.operationID = bundle.getInt("operationID")
 
             preference = Preference(globalContext)
-            warehouse.warehouseID = 3  // warehouse central
+            // El bundle de esta pantalla no trae vehicleID (viene de SaleRealizedFragment con solo
+            // userID/operationID), así que se toma del almacén/vehículo guardado en preferencias
+            // al iniciar sesión, igual que se usa en el resto de la app.
+            warehouse.warehouseID = preference.getData("vehicleID").toIntOrNull() ?: 3
             warehouse.warehouseName = preference.getData("vehicleLicensePlate")
             loadOperation(operation)
         }
@@ -109,6 +119,21 @@ class DispatchFragment : Fragment() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         saveDispatchState(outState)
+    }
+
+    // adjustResize (configurado a nivel de Activity) hace que la ventana se redimensione al
+    // aparecer el teclado; eso obliga al RecyclerView a recalcular su layout y, en el proceso,
+    // la fila enfocada pierde el foco (confirmado con logs en QuotationFragment: el foco pasa
+    // a null, no a otra vista). adjustPan evita ese resize: el teclado se superpone en vez de
+    // achicar el contenido.
+    override fun onResume() {
+        super.onResume()
+        activity?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
+    }
+
+    override fun onPause() {
+        activity?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        super.onPause()
     }
 
     override fun onDestroyView() {
@@ -193,12 +218,18 @@ class DispatchFragment : Fragment() {
         bottomBar = view.findViewById(R.id.bottomBar)
         // Ocultar la barra inferior de totales mientras el teclado está visible,
         // para que la fila que se está editando en la lista no quede tapada.
+        // El cambio de visibilidad se posterga al siguiente frame (post) para que no compita
+        // con el propio resize de la ventana que dispara el teclado al aparecer/desaparecer;
+        // hacerlo en el mismo layout pass es lo que provocaba que el teclado se autoocultara.
         keyboardVisibilityListener = view.addKeyboardVisibilityListener { isKeyboardVisible ->
-            bottomBar.visibility = if (isKeyboardVisible) View.GONE else View.VISIBLE
+            view.post {
+                bottomBar.visibility = if (isKeyboardVisible) View.GONE else View.VISIBLE
+            }
         }
 
         buttonRefresh = view.findViewById(R.id.buttonRefresh)
         buttonRefresh.setOnClickListener {
+            loadingProductsLayout.visibility = View.VISIBLE
             loadOperation(operation)
 
         }
@@ -213,8 +244,15 @@ class DispatchFragment : Fragment() {
         recyclerViewProductStore = view.findViewById(R.id.recyclerViewProductStore)
         recyclerViewProductStore.layoutManager = LinearLayoutManager(globalContext)
         recyclerViewProductStore.setHasFixedSize(true)
+        loadingProductsLayout = view.findViewById(R.id.loadingProductsLayout)
+        // Si la lista ya viene poblada (restaurada), no hay nada que esperar.
+        if (list.isNotEmpty()) hasLoadedProducts = true
+        loadingProductsLayout.visibility = if (hasLoadedProducts) View.GONE else View.VISIBLE
 
-        productStoreAdapter = ProductStoreAdapter(list)
+        val userRoleName = preference.getData("userRoleName")
+        val canSelectWholesalePrice = userRoleName.equals("PREVENTISTA_MAYORISTA", ignoreCase = true) ||
+                userRoleName.equals("REPARTIDOR", ignoreCase = true)
+        productStoreAdapter = ProductStoreAdapter(list, canSelectWholesalePrice)
 
         productStoreAdapter.setOnQuantityChangeListener(object : ProductStoreAdapter.OnQuantityChangeListener{
 
@@ -257,25 +295,19 @@ class DispatchFragment : Fragment() {
             }
 
             override fun onQueryTextChange(newText: String?): Boolean {
-
-
-                val filterList: ArrayList<Product> = ArrayList()
-
-                newText?.let {
-                    list.forEachIndexed{ _, product ->
-                        if(product.productSaleName.lowercase().contains(newText.lowercase()) or product.productCode.toString().contains(newText)){
-                            filterList.add(product)
-                        }
-                    }
-                }
-                if(filterList.isEmpty()){
-                    Toast.makeText(globalContext, "No data found", Toast.LENGTH_LONG).show()
-                }else{
-                    productStoreAdapter.getFilter(filterList)
-                }
+                applyFilters()
                 return true
             }
         })
+
+        spinnerBrandFilter = view.findViewById(R.id.spinnerBrandFilter)
+        spinnerBrandFilter.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                applyFilters()
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+        setupBrandFilter()
 
         fabSummary = view.findViewById(R.id.fabSummary)
         fabSummary.setOnClickListener {
@@ -333,6 +365,11 @@ class DispatchFragment : Fragment() {
 
             override fun onFailure(call: Call<Operation>, t: Throwable) {
                 Log.d("MIKE", "loadOperation. Algo salio mal..." + t.message.toString())
+                hasLoadedProducts = true
+                if (::loadingProductsLayout.isInitialized) {
+                    loadingProductsLayout.visibility = View.GONE
+                }
+                Toast.makeText(globalContext, "Error al cargar la operación. Intente nuevamente.", Toast.LENGTH_SHORT).show()
             }
         })
     }
@@ -398,12 +435,62 @@ class DispatchFragment : Fragment() {
                     }
                     updateTotal()
                     fabSummary.callOnClick()
-                    productStoreAdapter.getFilter(list)
+                    setupBrandFilter()
+                    applyFilters()
+                }
+                hasLoadedProducts = true
+                if (::loadingProductsLayout.isInitialized) {
+                    loadingProductsLayout.visibility = View.GONE
                 }
             }, { error ->
                 Log.d("Mike", error.toString())
+                hasLoadedProducts = true
+                if (::loadingProductsLayout.isInitialized) {
+                    loadingProductsLayout.visibility = View.GONE
+                }
+                Toast.makeText(globalContext, "Error al cargar productos. Intente nuevamente.", Toast.LENGTH_SHORT).show()
             })
 
+    }
+
+    private fun setupBrandFilter() {
+        val brandCounts = list.map { it.productBrandName }.filter { it.isNotBlank() }
+            .groupingBy { it }.eachCount().toSortedMap()
+        val labels = mutableListOf("$ALL_BRANDS_FILTER (${list.size})")
+        brandCounts.forEach { (brand, count) -> labels.add("$brand ($count)") }
+        val adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_item, labels)
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        spinnerBrandFilter.adapter = adapter
+    }
+
+    // Quita el " (N)" que se agrega a cada opción del spinner para mostrar el conteo por marca
+    private fun brandNameFromLabel(label: String) = label.replace(Regex("\\s*\\(\\d+\\)$"), "")
+
+    private var lastFilterKey: Pair<String, String>? = null
+
+    private fun applyFilters() {
+        val query = searchViewProduct.query?.toString() ?: ""
+        val selectedLabel = spinnerBrandFilter.selectedItem as? String ?: ALL_BRANDS_FILTER
+        val filterKey = query to selectedLabel
+        // El spinner dispara su propio onItemSelected justo después de reconstruir su adapter
+        // en cada carga (setupBrandFilter), lo que duplicaría este filtrado/re-bind si no se evita.
+        if (filterKey == lastFilterKey) return
+        lastFilterKey = filterKey
+
+        val selectedBrand = brandNameFromLabel(selectedLabel)
+        val filterList = list.filter { product ->
+            val matchesQuery = query.isBlank() ||
+                    product.productSaleName.lowercase().contains(query.lowercase()) ||
+                    product.productCode.toString().contains(query)
+            val matchesBrand = selectedBrand == ALL_BRANDS_FILTER || product.productBrandName == selectedBrand
+            matchesQuery && matchesBrand
+        } as ArrayList<Product>
+
+        // Evita el falso "sin resultados" mientras la carga inicial todavía está en curso.
+        if (filterList.isEmpty() && hasLoadedProducts) {
+            Toast.makeText(globalContext, "No se encontraron productos", Toast.LENGTH_LONG).show()
+        }
+        productStoreAdapter.getFilter(filterList)
     }
 
     private fun openModal(p: Product){
@@ -452,7 +539,7 @@ class DispatchFragment : Fragment() {
         loadPhysicalDistribution()
         editTextMethodPrice = v.findViewById(R.id.editTextMethodPrice)
         val autoCompleteMethodName = v.findViewById<AutoCompleteTextView>(R.id.autoCompleteMethodName)
-        val listMethod = listOf("CONTADO", "YAPE", "BCP - DEPOSITO", "CREDITO")
+        val listMethod = listOf("CONTADO", "YAPE", "BCP - DEPOSITO", "CREDITO", "VENTAS SUNAT")
         val adapter = ArrayAdapter(
             globalContext!!,
             android.R.layout.simple_spinner_dropdown_item,
@@ -492,6 +579,7 @@ class DispatchFragment : Fragment() {
                 "yape" -> way = "YAPE"
                 "bcp" -> way = "BCP - DEPOSITO"
                 "credit" -> way = "CREDITO"
+                "sunat_sales" -> way = "VENTAS SUNAT"
             }
             Log.d("MIKE", "way... $way value... $value")
             textViewPaymentMethodName.text = way
@@ -586,6 +674,7 @@ class DispatchFragment : Fragment() {
                     "YAPE" -> {selectedItem = "yape"}
                     "BCP - DEPOSITO" -> {selectedItem = "bcp"}
                     "CREDITO" -> {selectedItem = "credit"}
+                    "VENTAS SUNAT" -> {selectedItem = "sunat_sales"}
                 }
 
                 val searchPaymentMethod = paymentMethodList.filter { (key, _) -> key == selectedItem }

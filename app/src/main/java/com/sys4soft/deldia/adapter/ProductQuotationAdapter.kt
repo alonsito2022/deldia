@@ -22,7 +22,10 @@ import com.sys4soft.deldia.utils.applyStockBadgeColor
 import com.sys4soft.deldia.utils.toThumbnailUrl
 import kotlin.math.roundToInt
 
-class ProductQuotationAdapter(var dataSet: ArrayList<Product>): RecyclerView.Adapter<ProductQuotationAdapter.ViewHolder>() {
+class ProductQuotationAdapter(
+    var dataSet: ArrayList<Product>,
+    private val canSelectWholesalePrice: Boolean = false
+): RecyclerView.Adapter<ProductQuotationAdapter.ViewHolder>() {
 
     private var context: Context? = null
     private var onQuantityChangeListener: OnQuantityChangeListener? = null
@@ -32,6 +35,7 @@ class ProductQuotationAdapter(var dataSet: ArrayList<Product>): RecyclerView.Ada
         // Configurar Picasso con caché
         picasso = Picasso.get()
         picasso.setIndicatorsEnabled(false) // Desactivar indicadores de debug
+        setHasStableIds(true)
     }
 
     interface OnQuantityChangeListener {
@@ -41,6 +45,15 @@ class ProductQuotationAdapter(var dataSet: ArrayList<Product>): RecyclerView.Ada
 
     fun setOnQuantityChangeListener(listener: OnQuantityChangeListener) {
         this.onQuantityChangeListener = listener
+    }
+
+    // Sin un ID estable por producto, el RecyclerView identifica cada fila solo por posición.
+    // Cuando la ventana se redimensiona al aparecer el teclado (windowSoftInputMode=adjustResize),
+    // el RecyclerView vuelve a calcular su layout y, sin esta identidad estable, puede recrear/
+    // desvincular la fila enfocada en el proceso — justo lo que le quita el foco al editTextQuantity
+    // y hace que el teclado se cierre solo. setHasStableIds(true) + este override evitan eso.
+    override fun getItemId(position: Int): Long {
+        return dataSet[position].productID?.toLong() ?: position.toLong()
     }
 
     fun getFilter(filterDataSet: ArrayList<Product>){
@@ -236,8 +249,12 @@ class ProductQuotationAdapter(var dataSet: ArrayList<Product>): RecyclerView.Ada
         holder.cardProductSize.text = item.productSize
         holder.cardStock.text = item.stock.toInt().toString()
         holder.cardStock.applyStockBadgeColor(item.stock)
-        holder.layoutPriceTypeToggle.visibility = View.VISIBLE
-        holder.applyPriceTypeStyles(item)
+        if (canSelectWholesalePrice) {
+            holder.layoutPriceTypeToggle.visibility = View.VISIBLE
+            holder.applyPriceTypeStyles(item)
+        } else {
+            holder.layoutPriceTypeToggle.visibility = View.GONE
+        }
         holder.cardPriceSale.text = item.priceSale.toString()
         holder.editTextQuantity.setText(dataSet[holder.bindingAdapterPosition].quantity.toString())
     }
