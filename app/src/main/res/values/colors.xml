@@ -106,4 +106,6 @@
     <color name="dialog_loading_subtext">#757575</color>
     <color name="dialog_success_button">#66BB6A</color>
     <color name="dialog_divider">#E0E0E0</color>
+    <!-- Precio unitario en tarjetas de producto: debe contrastar con colorOnBackground -->
+    <color name="price_text">#0288D1</color>
 </resources>
