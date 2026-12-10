@@ -1,21 +1,34 @@
-# Archivos generados por Android Studio/IntelliJ
-.idea/
-!.idea/gradle.xml  # Opcional: Si necesitas conservar este archivo
-!.idea/codeStyles/ # Opcional: Si usas estilos de código compartidos
+# Nota: en .gitignore los comentarios deben ir en su propia línea; un "#" después de una
+# regla se toma como parte del patrón y la regla deja de funcionar.
 
-# Archivos de configuración de Gradle
+# Android Studio / IntelliJ: solo se comparten los estilos de código
+.idea/*
+!.idea/codeStyles/
+*.iml
+
+# Gradle y compilación
 .gradle/
 build/
 app/build/
-app/release/  # Ignora la carpeta release
-
-# Archivos generados por el sistema
-*.iml
-local.properties
+app/release/
+app/debug/
+*.apk
+*.aab
 .cxx/
 .externalNativeBuild/
-.DS_Store
+
+# Firmas (nunca al repositorio)
+*.jks
+*.keystore
+
+# Configuración local
+local.properties
 /captures/
 
-# Firebase/Google Services (¡cuidado! solo ignora si no es necesario compartirlo)
-# app/google-services.json  # ⚠️ No lo ignores si es necesario para el equipo
+# Archivos del sistema y respaldos de editores
+.DS_Store
+Thumbs.db
+*~
+*Zone.Identifier
+
+# app/google-services.json se mantiene en el repositorio: la app lo necesita para compilar.
