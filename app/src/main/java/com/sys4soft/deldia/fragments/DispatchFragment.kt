@@ -107,11 +107,12 @@ class DispatchFragment : Fragment() {
             operation.operationID = bundle.getInt("operationID")
 
             preference = Preference(globalContext)
-            // El bundle de esta pantalla no trae vehicleID (viene de SaleRealizedFragment con solo
-            // userID/operationID), así que se toma del almacén/vehículo guardado en preferencias
-            // al iniciar sesión, igual que se usa en el resto de la app.
-            warehouse.warehouseID = preference.getData("vehicleID").toIntOrNull() ?: 3
-            warehouse.warehouseName = preference.getData("vehicleLicensePlate")
+            // Al confirmar una preventa, el backend (terminate_quotation) descuenta siempre del
+            // almacén central, no del almacén de autoventa de la ruta. El stock que se valida aquí
+            // debe salir de ese mismo almacén: con el de autoventa (vehicleID) la app bloqueaba con
+            // "Stock insuficiente" preventas que el backend sí podía atender.
+            warehouse.warehouseID = 3  // almacén central
+            warehouse.warehouseName = "A-1 Almacen Central"
             loadOperation(operation)
         }
     }
