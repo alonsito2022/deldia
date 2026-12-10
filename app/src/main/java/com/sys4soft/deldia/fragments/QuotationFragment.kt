@@ -1,5 +1,6 @@
 package com.sys4soft.deldia.fragments
 
+import kotlin.math.roundToInt
 import android.app.AlertDialog
 import android.content.Context
 import android.os.Bundle
@@ -101,11 +102,12 @@ class QuotationFragment : Fragment() {
             // Inicializar datos básicos primero
             initializeData(arguments)
             
-            // Intentar restaurar desde backup en SharedPreferences
-            if (!restoreFromBackup()) {
-                // Solo cargar productos si no se pudo restaurar desde backup
-                loadProductStoreInWarehouse()
-            }
+            // El backup (SharedPreferences) solo conserva lo que el usuario digitó: cantidades y
+            // tipo de precio. Precios, tarifa y stock pueden haber cambiado en el backend desde que
+            // se guardó (p. ej. un precio mayorista que antes venía en 0), así que siempre se
+            // vuelven a pedir; loadProductStoreInWarehouse mezcla lo digitado con lo nuevo.
+            restoreFromBackup()
+            loadProductStoreInWarehouse()
         }
     }
 
@@ -591,12 +593,29 @@ class QuotationFragment : Fragment() {
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({ responseData ->
                 responseData?.let {
-                    it.forEach { product -> product.priceStandard = product.priceSale }
+                    // Lo que ya se digitó (restaurado del backup) se conserva sobre los datos frescos.
+                    val previousByID = list.filter { p -> p.quantity > 0 || p.isWholesaleSelected }
+                        .associateBy { p -> p.productID }
+                    it.forEach { product ->
+                        product.priceStandard = product.priceSale
+                        previousByID[product.productID]?.let { previous ->
+                            product.isWholesaleSelected = previous.isWholesaleSelected && product.priceWholesale > 0
+                            if (product.isWholesaleSelected) product.priceSale = product.priceWholesale
+                            if (previous.quantity <= product.stock) {
+                                product.quantity = previous.quantity
+                                product.subtotal = ((product.quantity * product.priceSale) * 100.0).roundToInt() / 100.0
+                            }
+                        }
+                    }
                     list.clear()
                     list.addAll(it)
                     hasLoadedProducts = true
+                    // Forzar el re-bind aunque el filtro (búsqueda/marca) no haya cambiado: la lista
+                    // pudo venir restaurada del backup y ahora trae objetos nuevos.
+                    lastFilterKey = null
                     setupBrandFilter()
                     applyFilters()
+                    if (this::textViewTotal.isInitialized) updateTotal()
                 }
                 if (::loadingProductsLayout.isInitialized) {
                     loadingProductsLayout.visibility = View.GONE
