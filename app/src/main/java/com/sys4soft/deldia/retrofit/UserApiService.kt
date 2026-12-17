@@ -191,6 +191,9 @@ interface UserApiService {
     @GET("hrm/api/schedules/")
     fun getSchedules() : Call<ArrayList<Schedule>>
 
+    @GET("hrm/api/app_version/")
+    fun getAppVersion() : Call<AppVersion>
+
     companion object {
         var BASE_URL = "http://192.168.1.245:9017/"
 //        var BASE_URL = "https://www.deldiadistribuciones.nom.pe/"

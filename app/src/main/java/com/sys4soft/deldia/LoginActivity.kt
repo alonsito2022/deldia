@@ -11,6 +11,7 @@ import com.sys4soft.deldia.models.ResponseApi
 import com.sys4soft.deldia.models.ResponseLogin
 import com.sys4soft.deldia.models.User
 import com.sys4soft.deldia.retrofit.UserApiService
+import com.sys4soft.deldia.utils.AppUpdateChecker
 import com.sys4soft.deldia.databinding.ActivityLoginBinding
 import retrofit2.Call
 import retrofit2.Callback
@@ -25,6 +26,7 @@ class LoginActivity : AppCompatActivity(), View.OnClickListener {
     lateinit var preference: Preference
 
     private lateinit var binding: ActivityLoginBinding
+    private val updateChecker = AppUpdateChecker(this)
 
     companion object {
         const val PREF_TOKEN = "TOKEN"
@@ -53,6 +55,7 @@ class LoginActivity : AppCompatActivity(), View.OnClickListener {
         setContentView(binding.root) // This is the only setContentView you need
         supportActionBar?.hide()
         binding.btnLogin.setOnClickListener(this)
+        binding.textViewVersion.text = getString(R.string.app_version, BuildConfig.VERSION_NAME)
 
         preference = Preference(applicationContext)
 
@@ -60,6 +63,16 @@ class LoginActivity : AppCompatActivity(), View.OnClickListener {
             startActivity(Intent(applicationContext, MainActivity::class.java))
             finish()
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateChecker.check()
+    }
+
+    override fun onDestroy() {
+        updateChecker.dismiss()
+        super.onDestroy()
     }
 
     override fun onClick(p0: View?) {

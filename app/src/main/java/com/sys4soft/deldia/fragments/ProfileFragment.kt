@@ -10,8 +10,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.TextView
 import android.widget.Toast
 import com.sys4soft.deldia.BluetoothActivity
+import com.sys4soft.deldia.BuildConfig
 import com.sys4soft.deldia.LoginActivity
 import com.sys4soft.deldia.R
 import com.sys4soft.deldia.localdatabase.Preference
@@ -67,6 +69,8 @@ class ProfileFragment : Fragment() {
         editTextUserName.setText(fullName)
         editTextUserEmail.setText(preference.getData("userEmail"))
         editTextUserAddress.setText(preference.getData("userAddress"))
+        view.findViewById<TextView>(R.id.textViewVersion).text =
+            getString(R.string.app_version, BuildConfig.VERSION_NAME)
         showStoredProfileData()
 
         btnSettingBluetooth = view.findViewById(R.id.btnSettingBluetooth)

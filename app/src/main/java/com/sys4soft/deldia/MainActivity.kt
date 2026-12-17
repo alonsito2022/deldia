@@ -21,6 +21,7 @@ import androidx.navigation.ui.setupActionBarWithNavController
 import com.sys4soft.deldia.localdatabase.Preference
 import com.sys4soft.deldia.models.User
 import com.sys4soft.deldia.retrofit.UserApiService
+import com.sys4soft.deldia.utils.AppUpdateChecker
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.navigation.NavigationView
 //import kotlinx.android.synthetic.main.activity_main.*
@@ -45,6 +46,7 @@ class MainActivity : AppCompatActivity() {
     lateinit var appBarConfiguration: AppBarConfiguration
 
     private lateinit var preference: Preference
+    private val updateChecker = AppUpdateChecker(this)
 
     private var user: User? = null
 
@@ -169,6 +171,12 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         // Verificar horario cada vez que la app vuelve al primer plano
         checkWorkTime()
+        updateChecker.check()
+    }
+
+    override fun onDestroy() {
+        updateChecker.dismiss()
+        super.onDestroy()
     }
     
     private fun configureNavigationByRole() {

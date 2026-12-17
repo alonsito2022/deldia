@@ -2,6 +2,8 @@ package com.sys4soft.deldia.retrofit
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import com.sys4soft.deldia.BuildConfig
 import com.sys4soft.deldia.LoginActivity
 import com.sys4soft.deldia.localdatabase.Preference
 import okhttp3.Interceptor
@@ -13,6 +15,8 @@ class AuthInterceptor(private val context: Context) : Interceptor {
         val requestBuilder = original.newBuilder()
             .header("Accept", "application/json")
             .header("Content-Type", "application/json")
+            // Queda en el log de nginx: permite saber qué versión usa cada celular
+            .header("User-Agent", "DelDia/${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}; Android ${Build.VERSION.SDK_INT})")
 
         // Obtener el token de las preferencias
         val preference = Preference(context)
