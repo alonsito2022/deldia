@@ -41,6 +41,12 @@ class Product() {
     var quantityMaximum: Int = 0
     var quantityMinimum: Int = 0
 
+    /**
+     * Un producto sin pedir (cantidad 0) nunca excede, aunque su stock esté en negativo:
+     * si no, un solo producto en negativo impide guardar toda la preventa.
+     */
+    fun exceedsStock(requested: Int) = requested > 0 && requested > stock
+
     class ProductTariff(){
         var productTariffID: Int? = null
         var unitID: Int? = null

@@ -158,7 +158,7 @@ class ProductSaleAdapter(
 
                         quantity = s.toString().toInt()
                         val price = cardPriceSale.text.toString().toDouble()
-                        if (ppk!! >= 0 && quantity <= dataSet[bindingAdapterPosition].stock){
+                        if (ppk!! >= 0 && !dataSet[bindingAdapterPosition].exceedsStock(quantity)){
                             subtotal = ((price * quantity) * 100.0).roundToInt() / 100.0
                         }
                         else{

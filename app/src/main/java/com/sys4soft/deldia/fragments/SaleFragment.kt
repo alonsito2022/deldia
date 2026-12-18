@@ -564,7 +564,7 @@ class SaleFragment : Fragment() {
         }
 
         // Validar que no se exceda el stock disponible
-        val exceedingStock = list.filter { it.quantity > it.stock }
+        val exceedingStock = list.filter { it.exceedsStock(it.quantity) }
         if (exceedingStock.isNotEmpty()) {
             Toast.makeText(globalContext, "La cantidad excede el stock disponible", Toast.LENGTH_SHORT).show()
             return false
