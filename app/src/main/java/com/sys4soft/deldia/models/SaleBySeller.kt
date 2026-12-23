@@ -32,6 +32,12 @@ class SaleBySeller() {
     var dailyRouteStatus: String = ""
     var dailyRouteDisplayStatus: String = ""
     var totalReturned: Double = 0.0
+    // Cobros separados por fecha: null si el servidor aún no los envía
+    var totalPaidInCashSameDay: Double? = null
+    var totalPaidInYapeSameDay: Double? = null
+    var totalInCreditAtClose: Double? = null
+    var totalPaidInCashLater: Double = 0.0
+    var totalPaidInYapeLater: Double = 0.0
 
     class CashFlowItem() {
         var id: Int = 0

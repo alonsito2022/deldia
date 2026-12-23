@@ -47,6 +47,9 @@ class CollectionSheetFragment : Fragment() {
     private lateinit var textViewTotalSunatSales: TextView
     private lateinit var textViewTotalPending: TextView
     private lateinit var cardViewTotals: CardView
+    private lateinit var layoutPaidLater: LinearLayout
+    private lateinit var textViewTotalCashLater: TextView
+    private lateinit var textViewTotalYapeLater: TextView
     private var listUsers = arrayListOf<User>()
     
     // Variables para multiselector de rutas
@@ -87,6 +90,9 @@ class CollectionSheetFragment : Fragment() {
         textViewTotalSunatSales = view.findViewById(R.id.textViewTotalSunatSales)
         textViewTotalPending = view.findViewById(R.id.textViewTotalPending)
         cardViewTotals = view.findViewById(R.id.cardViewTotals)
+        layoutPaidLater = view.findViewById(R.id.layoutPaidLater)
+        textViewTotalCashLater = view.findViewById(R.id.textViewTotalCashLater)
+        textViewTotalYapeLater = view.findViewById(R.id.textViewTotalYapeLater)
         
         // Inicializar variables del multiselector de rutas
         cardViewGangMultiSelect = view.findViewById(R.id.cardViewGangMultiSelect)
@@ -377,14 +383,13 @@ class CollectionSheetFragment : Fragment() {
         // Calculate sumTotalPurchased
         val sumTotalPurchased = completedSales.sumOf { it.totalPurchased.toDouble() }
         
-        // Calculate sumTotalPaid
-        val sumTotalPaid = completedSales.sumOf { it.totalPaid.toDouble() }
-        
-        // Calculate sumTotalPaidInCash
-        val sumTotalPaidInCash = completedSales.sumOf { it.totalPaidInCash.toDouble() }
-        
-        // Calculate sumTotalPaidInYape
-        val sumTotalPaidInYape = completedSales.sumOf { it.totalPaidInYape.toDouble() }
+        // Efectivo y yape cobrados el mismo día de la venta
+        val sumTotalPaidInCash = completedSales.sumOf { it.totalPaidInCashSameDay ?: it.totalPaidInCash }
+        val sumTotalPaidInYape = completedSales.sumOf { it.totalPaidInYapeSameDay ?: it.totalPaidInYape }
+
+        // Lo que el cliente pagó en los días siguientes
+        val sumTotalPaidInCashLater = completedSales.sumOf { it.totalPaidInCashLater }
+        val sumTotalPaidInYapeLater = completedSales.sumOf { it.totalPaidInYapeLater }
 
         // Calculate sumTotalPaidInSunatSales
         val sumTotalPaidInSunatSales = completedSales.sumOf { it.totalPaidInSunatSales.toDouble() }
@@ -392,8 +397,8 @@ class CollectionSheetFragment : Fragment() {
         // Calculate sumTotalReturned
         val sumTotalReturned = allSales.sumOf { it.totalReturned.toDouble() }
         
-        // Calculate sumTotalInCredit (with additional filters)
-        val sumTotalInCredit = completedSales.sumOf { it.totalInCredit.toDouble() }
+        // Crédito tal como quedó al cierre del día
+        val sumTotalInCredit = completedSales.sumOf { it.totalInCreditAtClose ?: it.totalInCredit }
         
         // Calculate sumTotalPending
         val sumTotalPending = completedSales.filter { it.operationStatus == "02"}.sumOf { it.totalPending.toDouble() }
@@ -406,6 +411,10 @@ class CollectionSheetFragment : Fragment() {
         textViewTotalCash.text = String.format("%.2f", sumTotalPaidInCash)
         textViewTotalSunatSales.text = String.format("%.2f", sumTotalPaidInSunatSales)
         textViewTotalPending.text = String.format("%.2f", sumTotalPending)
+        textViewTotalCashLater.text = String.format("%.2f", sumTotalPaidInCashLater)
+        textViewTotalYapeLater.text = String.format("%.2f", sumTotalPaidInYapeLater)
+        layoutPaidLater.visibility =
+            if (sumTotalPaidInCashLater > 0 || sumTotalPaidInYapeLater > 0) View.VISIBLE else View.GONE
 
         // Show the card
         cardViewTotals.visibility = View.VISIBLE

@@ -234,7 +234,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="CRÉDITO:"
+                        android:text="CRÉDITO DEL DÍA:"
                         style="@style/CollectionSheetTotalsLabelStyle" />
 
                     <TextView
@@ -257,7 +257,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="YAPE:"
+                        android:text="YAPE DEL DÍA:"
                         style="@style/CollectionSheetTotalsLabelStyle" />
 
                     <TextView
@@ -303,7 +303,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="EFECTIVO:"
+                        android:text="EFECTIVO DEL DÍA:"
                         style="@style/CollectionSheetTotalsLabelStyle" />
 
                     <TextView
@@ -338,6 +338,68 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/layoutPaidLater"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="COBRADO DESPUÉS DE ESE DÍA"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginBottom="12dp"
+                        style="@style/CollectionSheetTotalsLabelStyle" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:background="@drawable/round_totals_background"
+                        android:padding="16dp"
+                        android:layout_marginBottom="12dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="EFECTIVO:"
+                            style="@style/CollectionSheetTotalsLabelStyle" />
+
+                        <TextView
+                            android:id="@+id/textViewTotalCashLater"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0.00"
+                            style="@style/CollectionSheetTotalsValueStyle" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:background="@drawable/round_totals_background"
+                        android:padding="16dp"
+                        android:layout_marginBottom="12dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="YAPE:"
+                            style="@style/CollectionSheetTotalsLabelStyle" />
+
+                        <TextView
+                            android:id="@+id/textViewTotalYapeLater"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0.00"
+                            style="@style/CollectionSheetTotalsValueStyle" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
@@ -349,7 +411,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="PENDIENTE:"
+                        android:text="PENDIENTE HOY:"
                         style="@style/CollectionSheetTotalsLabelStyle" />
 
                     <TextView
